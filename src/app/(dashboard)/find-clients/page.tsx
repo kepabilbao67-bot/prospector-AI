@@ -1,11 +1,16 @@
 "use client";
-import {useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import Link from "next/link";
-import {SALES_TARGETS} from "@/lib/sales-targets";
+import {SALES_TARGETS,isSalesTargetId} from "@/lib/sales-targets";
 const cities=["Bilbao","Barakaldo","Getxo","Durango","Portugalete","Santurtzi","Basauri","Galdakao","Leioa","Sestao","Erandio","Balmaseda","Mungia","Gernika-Lumo","Bermeo","Amorebieta-Etxano","Bizkaia","Álava","Gipuzkoa","Cantabria","La Rioja","Navarra","Madrid","Toda España"];
 export default function FindClientsPage(){
  const [target,setTarget]=useState("general"),[sector,setSector]=useState("empresas"),[city,setCity]=useState("Bilbao"),[size,setSize]=useState("any"),[need,setNeed]=useState("digitalización automatización CRM"),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const selected=SALES_TARGETS.find(t=>t.id===target)||SALES_TARGETS[0];
+ useEffect(()=>{
+  const requested=new URLSearchParams(window.location.search).get("product");
+  if(requested&&isSalesTargetId(requested))choose(requested);
+  // Read only once on initial navigation; user changes remain under manual control.
+ },[]);
  function choose(id:string){setTarget(id);const item=SALES_TARGETS.find(t=>t.id===id);if(item){setSector(item.sector);setNeed(item.need);}}
  const sizeLabel=size==="solo"?"autónomos o empresa unipersonal":size==="micro"?"microempresas de 2 a 9 empleados":size==="small"?"empresas de 10 a 49 empleados":size==="medium"?"empresas de 50 a 249 empleados":size==="large"?"empresas de 250 o más empleados":"";
  const query=[sector,need,sizeLabel,city].filter(Boolean).join(" ");
