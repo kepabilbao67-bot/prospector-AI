@@ -15,7 +15,7 @@ export async function GET(request:NextRequest){
   if(validProduct) tagFilters.push({tags:{contains:productTag(validProduct)}});
   const contacts=await prisma.contact.findMany({
    where:{userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(tagFilters.length?{AND:tagFilters}:{}),
-    ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}}]}:{})},
+    ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}},{jobTitle:{contains:search}},{email:{contains:search}}]}:{})},
    orderBy:{createdAt:"desc"},take:50
   });
   return NextResponse.json({contacts,total:contacts.length,page:1,totalPages:1});
