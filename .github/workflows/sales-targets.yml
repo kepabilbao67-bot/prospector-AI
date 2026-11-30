@@ -7,6 +7,10 @@ on:
     paths:
       - "src/lib/sales-targets.ts"
       - "src/app/api/contacts/route.ts"
+      - "src/app/(dashboard)/wizard/page.tsx"
+      - "src/app/(dashboard)/campaigns/page.tsx"
+      - "src/app/api/campaigns/[id]/route.ts"
+      - "src/app/api/campaigns/route.ts"
       - "src/app/(dashboard)/contacts/page.tsx"
       - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
