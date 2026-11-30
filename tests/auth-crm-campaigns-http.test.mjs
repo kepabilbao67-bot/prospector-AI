@@ -33,6 +33,14 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   }
   assert.ok(ready,"Next.js production server did not become ready");
 
+  const healthResponse=await fetch(origin+"/api/health",{redirect:"manual"});
+  assert.equal(healthResponse.status,200,"HTTP test database should be reported ready");
+  const health=await healthResponse.json();
+  assert.equal(health.status,"ready");
+  assert.equal(health.database.configured,true);
+  assert.equal(health.database.reachable,true);
+  assert.equal(health.auth.compatible,true);
+
   const anonymousApi=await fetch(origin+"/api/contacts",{redirect:"manual"});
   assert.equal(anonymousApi.status,401,"anonymous CRM API must return 401");
   const anonymousAi=await fetch(origin+"/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate_strategy",params:{}})});
