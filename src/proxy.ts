@@ -3,7 +3,7 @@ import {SESSION_COOKIE,verifySession} from "@/lib/session";
 
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
- if(path==="/login"||path==="/access-required"||path==="/api/auth/login"||path==="/api/auth/logout")return NextResponse.next();
+ if(path==="/login"||path==="/access-required"||path==="/api/health"||path==="/api/auth/login"||path==="/api/auth/logout")return NextResponse.next();
  const session=await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
  if(!session){
   if(path.startsWith("/api/"))return NextResponse.json({error:"Unauthorized"},{status:401});
