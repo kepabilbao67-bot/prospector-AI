@@ -12,6 +12,9 @@ interface Contact {
   jobTitle: string | null;
   network: string;
   tags: string;
+  notes: string | null;
+  phone: string | null;
+  profileUrl: string | null;
   status: string;
   score: number;
 }
@@ -25,6 +28,23 @@ const statusLabels: Record<string, string> = {
   new: "Nuevo", contacted: "Contactado", replied: "Respondido",
   qualified: "Calificado", converted: "Convertido", lost: "Perdido",
 };
+
+function salesProductId(tags: string) {
+  try {
+    const values: unknown = JSON.parse(tags);
+    if (!Array.isArray(values)) return "";
+    return SALES_TARGETS.find(item => values.includes(productTag(item.id)))?.id || "";
+  } catch { return ""; }
+}
+
+function salesTagValue(tags: string, key: string) {
+  try {
+    const values: unknown = JSON.parse(tags);
+    if (!Array.isArray(values)) return "";
+    const tag = values.find((item): item is string => typeof item === "string" && item.startsWith(key + ":"));
+    return tag ? tag.slice(key.length + 1).replace(/-/g," ") : "";
+  } catch { return ""; }
+}
 
 function salesProductLabel(tags: string) {
   try {
@@ -56,6 +76,9 @@ export default function ContactsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [detailSaving, setDetailSaving] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailSaved, setDetailSaved] = useState<string | null>(null);
   const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all", city: "all", sector: "", size: "all", need: "" });
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
@@ -95,6 +118,39 @@ export default function ContactsPage() {
       });
       setAiScore(await res.json());
     } catch { setAiScore(null); }
+  }
+
+  async function saveContactDetails(formData: FormData) {
+    if (!selected || detailSaving) return;
+    setDetailSaving(true); setDetailError(null); setDetailSaved(null);
+    const expectedProduct = String(formData.get("salesProduct") || "");
+    try {
+      const response = await fetch("/api/contacts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selected.id,
+          status: formData.get("status"),
+          notes: formData.get("notes"),
+          salesProduct: expectedProduct || null,
+          salesFilters: {
+            city: formData.get("city"),
+            sector: formData.get("sector"),
+            size: formData.get("size"),
+            need: formData.get("need"),
+          },
+        }),
+      });
+      const saved = await response.json();
+      if (!response.ok || saved?.id !== selected.id || typeof saved.tags !== "string") {
+        throw new Error(saved?.error || "El servidor no confirmó los cambios.");
+      }
+      setSelected(saved);
+      setContacts(items => items.map(item => item.id === saved.id ? saved : item));
+      setDetailSaved("Ficha, proyecto y seguimiento guardados.");
+    } catch (error) {
+      setDetailError(error instanceof Error ? error.message : "No se pudo guardar la ficha.");
+    } finally { setDetailSaving(false); }
   }
 
   async function addContact(formData: FormData) {
