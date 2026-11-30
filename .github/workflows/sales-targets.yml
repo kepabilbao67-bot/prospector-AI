@@ -1,4 +1,4 @@
-name: Prospector sales filters
+name: Prospector commercial filters and CRM
 
 on:
   push:
@@ -6,12 +6,24 @@ on:
       - security/fail-closed-dashboard-20261031
     paths:
       - "src/lib/sales-targets.ts"
+      - "src/app/api/contacts/route.ts"
+      - "src/app/(dashboard)/contacts/page.tsx"
+      - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "prisma/schema.prisma"
       - ".github/workflows/sales-targets.yml"
   pull_request:
     paths:
       - "src/lib/sales-targets.ts"
+      - "src/app/api/contacts/route.ts"
+      - "src/app/(dashboard)/contacts/page.tsx"
+      - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "prisma/schema.prisma"
       - ".github/workflows/sales-targets.yml"
   workflow_dispatch:
 
@@ -19,12 +31,21 @@ permissions:
   contents: read
 
 jobs:
-  sales-targets:
+  crm-filters:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client
+        run: pnpm exec prisma generate
+      - name: TypeScript validation
+        run: pnpm exec tsc --noEmit
       - name: Test product catalog and Spanish filter normalization
         run: node --experimental-strip-types --test tests/sales-targets.test.mjs
