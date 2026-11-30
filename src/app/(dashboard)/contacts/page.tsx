@@ -188,7 +188,7 @@ export default function ContactsPage() {
         body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct"), salesFilters: { city: formData.get("city"), sector: formData.get("sector"), size: formData.get("size"), need: formData.get("need") } }),
       });
       const result = await response.json();
-      if (!response.ok || !result?.id) throw new Error(result?.error || "No se pudo confirmar el guardado.");
+      if (!response.ok || !result?.id) throw new Error([result?.error, result?.duplicate?.name ? "Ficha existente: " + result.duplicate.name : null].filter(Boolean).join(" ") || "No se pudo confirmar el guardado.");
       setShowAdd(false);
       await loadContacts();
     } catch (error) {
