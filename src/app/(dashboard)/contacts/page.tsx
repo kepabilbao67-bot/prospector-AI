@@ -41,9 +41,9 @@ export default function ContactsPage() {
       const params = new URLSearchParams();
       if (filters.product !== "all") params.set("product", filters.product);
       if (filters.city !== "all") params.set("city", filters.city.toLowerCase());
-      if (filters.sector.trim()) params.set("sector", filters.sector.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+      if (filters.sector.trim()) params.set("sector", filters.sector.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
       if (filters.size !== "all") params.set("size", filters.size);
-      if (filters.need.trim()) params.set("need", filters.need.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+      if (filters.need.trim()) params.set("need", filters.need.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
       if (filters.network !== "all") params.set("network", filters.network);
       if (filters.status !== "all") params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
