@@ -93,35 +93,6 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   const otherTemplates=await fetch(origin+"/api/templates",{headers:{cookie:otherCookie}});
   assert.equal(otherTemplates.status,200);assert.equal((await otherTemplates.json()).templates.length,0);
 
-  await prisma.analyticsEvent.create({data:{userId:owner.id,network:"email",eventType:"message_sent",metadata:"{}"}});
-  await prisma.analyticsEvent.create({data:{userId:other.id,network:"linkedin",eventType:"conversion",metadata:"{}"}});
-  const ownerAnalyticsResponse=await fetch(origin+"/api/analytics?days=30",{headers:{cookie:ownerCookie}});
-  assert.equal(ownerAnalyticsResponse.status,200);
-  const ownerAnalytics=await ownerAnalyticsResponse.json();
-  assert.equal(ownerAnalytics.stats.messagesSent,1);
-  assert.equal(ownerAnalytics.stats.conversions,0);
-  const otherAnalyticsResponse=await fetch(origin+"/api/analytics?days=30",{headers:{cookie:otherCookie}});
-  assert.equal(otherAnalyticsResponse.status,200);
-  const otherAnalytics=await otherAnalyticsResponse.json();
-  assert.equal(otherAnalytics.stats.messagesSent,0);
-  assert.equal(otherAnalytics.stats.conversions,1);
-
-  const ownerSummaryResponse=await fetch(origin+"/api/daily-summary",{headers:{cookie:ownerCookie}});
-  assert.equal(ownerSummaryResponse.status,200);
-  const ownerSummary=await ownerSummaryResponse.json();
-  assert.equal(ownerSummary.stats.messagesSent,1);
-  assert.equal(ownerSummary.stats.totalContacts,0);
-
-  const createTemplate=await fetch(origin+"/api/templates",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
-   name:"Seguimiento Electricista",network:"email",type:"email",subject:"Una idea para {{company}}",content:"Hola {{firstName}}, podemos ayudarte con presupuestos y albaranes."
-  })});
-  assert.equal(createTemplate.status,201);
-  const template=await createTemplate.json();assert.ok(template.id);assert.equal(template.userId,owner.id);
-  const ownerTemplates=await fetch(origin+"/api/templates",{headers:{cookie:ownerCookie}});
-  assert.equal(ownerTemplates.status,200);assert.equal((await ownerTemplates.json()).templates.length,1);
-  const otherTemplates=await fetch(origin+"/api/templates",{headers:{cookie:otherCookie}});
-  assert.equal(otherTemplates.status,200);assert.equal((await otherTemplates.json()).templates.length,0);
-
   const strategyResponse=await fetch(origin+"/api/ai",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
    action:"generate_strategy",params:{network:"email",objective:"get_clients",product:{name:"Electricista 360",price:"Desde 49 €/mes"},dailyBudgetTime:"medium"}
   })});
@@ -164,18 +135,6 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   const duplicatesBody=await ownerDuplicates.json();
   assert.ok(duplicatesBody.duplicates.some(group=>group.product==="electric"&&group.ids.includes(contact.id)&&group.ids.includes(ownerDuplicatesContact.id)));
   assert.ok(!duplicatesBody.duplicates.some(group=>group.product==="fincas"),"same email in a different product is a separate opportunity");
-  const otherDuplicates=await fetch(origin+"/api/contacts/duplicates",{headers:{cookie:otherCookie}});
-  assert.equal(otherDuplicates.status,200);assert.equal((await otherDuplicates.json()).totalDuplicates,0);
-
-  const ownerDuplicatesContact=await prisma.contact.create({data:{
-   userId:owner.id,firstName:"Instalaciones Norte",company:"Instalaciones Norte",email:`sales-${suffix}@example.test`,network:"other",
-   tags:JSON.stringify(["product:electric","city:bilbao","sector:instalaciones-electricas","size:small"])
-  }});
-  const ownerDuplicates=await fetch(origin+"/api/contacts/duplicates",{headers:{cookie:ownerCookie}});
-  assert.equal(ownerDuplicates.status,200);
-  const duplicatesBody=await ownerDuplicates.json();
-  assert.ok(duplicatesBody.duplicates.some(group=>group.product==="electric"&&group.ids.includes(contact.id)&&group.ids.includes(ownerDuplicatesContact.id)));
-  assert.ok(!duplicatesBody.duplicates.some(group=>group.product==="fincas"),"same email on another product is a separate opportunity");
   const otherDuplicates=await fetch(origin+"/api/contacts/duplicates",{headers:{cookie:otherCookie}});
   assert.equal(otherDuplicates.status,200);assert.equal((await otherDuplicates.json()).totalDuplicates,0);
 
