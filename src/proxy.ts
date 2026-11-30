@@ -1,16 +1,17 @@
 import {NextRequest,NextResponse} from "next/server";
 import {SESSION_COOKIE,verifySession} from "@/lib/session";
+
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
  if(path==="/login"||path==="/access-required"||path==="/api/auth/login"||path==="/api/auth/logout")return NextResponse.next();
  const session=await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
  if(!session){
   if(path.startsWith("/api/"))return NextResponse.json({error:"Unauthorized"},{status:401});
-  return NextResponse.redirect(new URL("/login",request.url));
+  const loginUrl=new URL("/login",request.url);
+  loginUrl.searchParams.set("from",path);
+  return NextResponse.redirect(loginUrl);
  }
- // Keep all APIs denied except the explicitly audited CRM read API.
- // Do not forward userId as a trusted request header; route reads signed cookie again.
- const campaignDetailApi=path.startsWith("/api/campaigns/") && path.split("/").length===4;
+ const campaignDetailApi=path.startsWith("/api/campaigns/")&&path.split("/").length===4;
  const safePrivateApi=path==="/api/contacts"||path==="/api/campaigns"||campaignDetailApi;
  if(path.startsWith("/api/")&&!safePrivateApi)return NextResponse.json({error:"Endpoint pending tenant isolation"},{status:503});
  return NextResponse.next();
