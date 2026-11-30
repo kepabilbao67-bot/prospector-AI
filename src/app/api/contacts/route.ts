@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import prisma from "@/lib/prisma";
 import {SESSION_COOKIE,verifySession} from "@/lib/session";
-import {isSalesTargetId,productTag,salesFilterTag} from "@/lib/sales-targets";
+import {isSalesTargetId,productTag,salesFilterTag,mergeSalesTags} from "@/lib/sales-targets";
 const FILTER_KEYS = ["city","sector","size","need"] as const;
 async function identity(request:NextRequest){return (await verifySession(request.cookies.get(SESSION_COOKIE)?.value))?.userId;}
 export async function GET(request:NextRequest){
@@ -30,10 +30,9 @@ export async function POST(request:NextRequest){
  const text=(key:string)=>typeof p[key]==="string"?(p[key] as string).slice(0,500):null;
  const salesProduct=p.salesProduct===undefined||p.salesProduct===null?null:p.salesProduct;
  if(salesProduct!==null&&!isSalesTargetId(salesProduct))return NextResponse.json({error:"Proyecto comercial no válido"},{status:400});
- const existingTags=Array.isArray(p.tags)?p.tags.filter((tag):tag is string=>typeof tag==="string").slice(0,30):[];
- const filters=p.salesFilters && typeof p.salesFilters==="object"&&!Array.isArray(p.salesFilters)?p.salesFilters as Record<string,unknown>:{};
- const filterTags=FILTER_KEYS.flatMap(key=>{const value=filters[key];return typeof value==="string"&&value.trim()?[salesFilterTag(key,value)]:[];});
- const tags=[...new Set([...existingTags,...(salesProduct?[productTag(salesProduct)]:[]),...filterTags])];
+ let tags:string[];
+ try { tags=mergeSalesTags(Array.isArray(p.tags)?p.tags:[],{salesProduct,salesFilters:p.salesFilters&&typeof p.salesFilters==="object"&&!Array.isArray(p.salesFilters)?p.salesFilters:{}}); }
+ catch(error){ return NextResponse.json({error:error instanceof Error?error.message:"Clasificación no válida"},{status:400}); }
  try{
   const contact=await prisma.contact.create({data:{
    userId,firstName:p.firstName.trim(),lastName:text("lastName"),email:text("email"),
@@ -42,4 +41,46 @@ export async function POST(request:NextRequest){
   }});
   return NextResponse.json(contact,{status:201});
  }catch{return NextResponse.json({error:"No se pudo guardar el contacto"},{status:503});}
+}
+
+export async function PATCH(request:NextRequest){
+ const userId=await identity(request);if(!userId)return NextResponse.json({error:"Unauthorized"},{status:401});
+ let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"JSON inválido"},{status:400});}
+ if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Datos inválidos"},{status:400});
+ const p=body as Record<string,unknown>,allowed=["id","notes","status","salesProduct","salesFilters"];
+ if(Object.keys(p).some(key=>!allowed.includes(key))||typeof p.id!=="string"||!p.id.trim()||p.id.length>200)return NextResponse.json({error:"Actualización no válida"},{status:400});
+ const hasNotes=Object.prototype.hasOwnProperty.call(p,"notes"),hasStatus=Object.prototype.hasOwnProperty.call(p,"status"),hasProduct=Object.prototype.hasOwnProperty.call(p,"salesProduct"),hasFilters=Object.prototype.hasOwnProperty.call(p,"salesFilters");
+ if(!hasNotes&&!hasStatus&&!hasProduct&&!hasFilters)return NextResponse.json({error:"No hay cambios que guardar"},{status:400});
+ if(hasNotes&&(typeof p.notes!=="string"||p.notes.length>8000))return NextResponse.json({error:"Notas no válidas"},{status:400});
+ const statuses=["new","contacted","replied","qualified","converted","lost"];
+ if(hasStatus&&(typeof p.status!=="string"||!statuses.includes(p.status)))return NextResponse.json({error:"Estado comercial no válido"},{status:400});
+ if(hasProduct&&p.salesProduct!==null&&p.salesProduct!==""&&!isSalesTargetId(p.salesProduct))return NextResponse.json({error:"Proyecto comercial no válido"},{status:400});
+ if(hasFilters){
+  if(!p.salesFilters||typeof p.salesFilters!=="object"||Array.isArray(p.salesFilters))return NextResponse.json({error:"Filtros comerciales no válidos"},{status:400});
+  const filters=p.salesFilters as Record<string,unknown>;
+  if(Object.keys(filters).some(key=>!FILTER_KEYS.includes(key as typeof FILTER_KEYS[number])||!(typeof filters[key]==="string"||filters[key]===null)||(typeof filters[key]==="string"&&(filters[key] as string).length>160)))return NextResponse.json({error:"Filtros comerciales no válidos"},{status:400});
+ }
+ try{
+  const contact=await prisma.$transaction(async tx=>{
+   const where={id:p.id as string,userId};
+   const current=await tx.contact.findFirst({where});
+   if(!current)return null;
+   const update:Record<string,unknown>={};
+   if(hasNotes)update.notes=(p.notes as string).trim();
+   if(hasStatus)update.status=p.status;
+   if(hasProduct||hasFilters){
+    let existing:unknown=[];
+    try{existing=JSON.parse(current.tags||"[]");}catch{return null;}
+    const changes:Record<string,unknown>={};
+    if(hasProduct)changes.salesProduct=p.salesProduct===""?null:p.salesProduct;
+    if(hasFilters)changes.salesFilters=p.salesFilters;
+    update.tags=JSON.stringify(mergeSalesTags(existing,changes));
+   }
+   const result=await tx.contact.updateMany({where,data:update as never});
+   if(result.count!==1)return null;
+   return tx.contact.findFirst({where});
+  });
+  if(!contact)return NextResponse.json({error:"Contacto no encontrado o clasificación heredada no válida"},{status:404});
+  return NextResponse.json(contact);
+ }catch{return NextResponse.json({error:"No se pudo guardar la ficha. No se ha confirmado el cambio."},{status:503});}
 }
