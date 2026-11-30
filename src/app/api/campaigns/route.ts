@@ -33,6 +33,7 @@ export async function POST(request:NextRequest){
  const p=body as Record<string,unknown>;
  if(Object.keys(p).some(key=>!["name","description","network","settings","steps","contactId"].includes(key)))return NextResponse.json({error:"La solicitud contiene campos no permitidos."},{status:400});
  if(typeof p.name!=="string"||!p.name.trim()||p.name.length>200)return NextResponse.json({error:"El nombre de campaña es obligatorio."},{status:400});
+ const campaignName=(p.name as string).trim();
  const network=typeof p.network==="string"?p.network:"multi";
  if(!networks.has(network))return NextResponse.json({error:"Canal de campaña no válido."},{status:400});
  if(p.description!==undefined&&p.description!==null&&(typeof p.description!=="string"||p.description.length>8000))return NextResponse.json({error:"Descripción no válida."},{status:400});
@@ -50,7 +51,7 @@ export async function POST(request:NextRequest){
     linkedContactId=contact.id;
    }
    return tx.campaign.create({data:{
-    userId,name:p.name.trim(),description:typeof p.description==="string"?p.description.trim():null,
+    userId,name:campaignName,description:typeof p.description==="string"?p.description.trim():null,
     network,status:"draft",settings,stats:JSON.stringify({sent:0,replied:0,converted:0}),
     steps:{create:steps},
     ...(linkedContactId?{campaignContacts:{create:[{contactId:linkedContactId,status:"pending"}]}}:{})
