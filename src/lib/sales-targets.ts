@@ -17,6 +17,7 @@ export function isSalesTargetId(value:unknown):value is SalesTargetId {
 }
 export function productTag(value:SalesTargetId):string { return "product:"+value; }
 
+const combiningMarks = new RegExp("[" + String.fromCharCode(0x0300) + "-" + String.fromCharCode(0x036f) + "]", "g");
 export function salesFilterTag(key:string,value:string):string {
- return key+":"+value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);
+ return key+":"+value.trim().toLowerCase().normalize("NFD").replace(combiningMarks,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);
 }
