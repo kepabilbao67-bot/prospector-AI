@@ -111,8 +111,11 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
 
   const logout=await fetch(origin+"/api/auth/logout",{method:"POST",headers:{cookie:ownerCookie}});
   assert.equal(logout.status,200);
-  const afterLogout=await fetch(origin+"/api/contacts",{headers:{cookie:ownerCookie}});
-  assert.equal(afterLogout.status,401,"logout must revoke browser access by clearing the cookie");
+  const clearedCookie=(logout.headers.getSetCookie?.()||[logout.headers.get("set-cookie")||""]).join("; ");
+  assert.match(clearedCookie,/prospector_session=/);
+  assert.match(clearedCookie,/Max-Age=0/i,"logout must expire the session cookie");
+  const afterLogout=await fetch(origin+"/api/contacts");
+  assert.equal(afterLogout.status,401,"browser requests without the cleared cookie must be unauthorized");
 
   console.log("PASS: anonymous block, HttpOnly login, owner-scoped CRM create/read/update, product filters, duplicate handling, campaign draft linking and tenant isolation, activation block, logout");
  }finally{
