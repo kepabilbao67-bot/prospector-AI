@@ -311,24 +311,28 @@ export default function ContactsPage() {
             )}
 
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between py-1.5 border-b border-gray-50">
-                <span className="text-gray-500">Email</span>
-                <span className="text-gray-900">{selected.email || "—"}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-gray-50">
-                <span className="text-gray-500">Red</span>
-                <span className="text-gray-900">{networkLabels[selected.network]}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-gray-50">
-                <span className="text-gray-500">Estado</span>
-                <span className="text-gray-900">{statusLabels[selected.status] || selected.status}</span>
-              </div>
+              <div className="flex justify-between py-1.5 border-b border-gray-50"><span className="text-gray-500">Email</span><span className="text-gray-900">{selected.email || "—"}</span></div>
+              <div className="flex justify-between py-1.5 border-b border-gray-50"><span className="text-gray-500">Teléfono</span><span className="text-gray-900">{selected.phone || "—"}</span></div>
+              <div className="flex justify-between py-1.5 border-b border-gray-50"><span className="text-gray-500">Red</span><span className="text-gray-900">{networkLabels[selected.network]}</span></div>
+              {selected.profileUrl && <a className="block text-indigo-700 text-xs underline break-all" href={selected.profileUrl} target="_blank" rel="noopener noreferrer">Abrir ficha de origen</a>}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 mt-4">
-              <button className="py-2.5 bg-gray-900 text-white rounded-lg text-xs font-medium">Enviar mensaje IA</button>
-              <button className="py-2.5 border border-gray-200 rounded-lg text-xs font-medium text-gray-700">Añadir a campaña</button>
-            </div>
+            <form onSubmit={e=>{e.preventDefault();void saveContactDetails(new FormData(e.currentTarget));}} className="mt-5 space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+              <div><h3 className="text-sm font-bold text-slate-900">Clasificación y seguimiento</h3><p className="mt-1 text-[11px] text-slate-500">Puedes cambiar el proyecto de este contacto y actualizar sus criterios de búsqueda.</p></div>
+              {detailError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">{detailError}</p>}
+              {detailSaved && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">{detailSaved}</p>}
+              <label className="block text-xs font-semibold text-slate-700">Herramienta / proyecto<select name="salesProduct" defaultValue={salesProductId(selected.tags)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm"><option value="">Sin asignar</option>{SALES_TARGETS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label className="block text-xs font-semibold text-slate-700">Estado comercial<select name="status" defaultValue={selected.status} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm">{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs font-semibold text-slate-700">Municipio<input name="city" defaultValue={salesTagValue(selected.tags,"city")} placeholder="Bilbao" className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm"/></label>
+                <label className="text-xs font-semibold text-slate-700">Tamaño<select name="size" defaultValue={salesTagValue(selected.tags,"size")} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm"><option value="">Sin clasificar</option><option value="solo">Autónomo / 1</option><option value="micro">2–9 empleados</option><option value="small">10–49 empleados</option><option value="medium">50–249 empleados</option><option value="large">250+</option></select></label>
+              </div>
+              <label className="block text-xs font-semibold text-slate-700">Sector<input name="sector" defaultValue={salesTagValue(selected.tags,"sector")} placeholder="Instalaciones eléctricas" className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm"/></label>
+              <label className="block text-xs font-semibold text-slate-700">Necesidad<input name="need" defaultValue={salesTagValue(selected.tags,"need")} placeholder="Presupuestos, CRM, incidencias…" className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm"/></label>
+              <label className="block text-xs font-semibold text-slate-700">Notas y siguiente acción<textarea name="notes" defaultValue={selected.notes || ""} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm" placeholder="Llamar, preparar demo, solicitar reunión…"/></label>
+              <button type="submit" disabled={detailSaving} className="w-full rounded-lg bg-indigo-700 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{detailSaving?"Guardando…":"Guardar clasificación y seguimiento"}</button>
+              <p className="text-[10px] text-slate-500">Los mensajes y la vinculación a campañas siguen deshabilitados hasta terminar la API segura de campañas.</p>
+            </form>
           </div>
         </div>
       )}
