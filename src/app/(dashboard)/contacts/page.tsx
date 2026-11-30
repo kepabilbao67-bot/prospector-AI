@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SALES_TARGETS } from "@/lib/sales-targets";
+import { SALES_TARGETS, productTag } from "@/lib/sales-targets";
 
 interface Contact {
   id: string;
@@ -25,6 +25,15 @@ const statusLabels: Record<string, string> = {
   new: "Nuevo", contacted: "Contactado", replied: "Respondido",
   qualified: "Calificado", converted: "Convertido", lost: "Perdido",
 };
+
+function salesProductLabel(tags: string) {
+  try {
+    const values: unknown = JSON.parse(tags);
+    if (!Array.isArray(values)) return "Sin proyecto asignado";
+    const match = SALES_TARGETS.find(item => values.includes(productTag(item.id)));
+    return match?.name || "Sin proyecto asignado";
+  } catch { return "Proyecto sin clasificar"; }
+}
 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -142,12 +151,14 @@ export default function ContactsPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{contact.firstName} {contact.lastName}</p>
                     <p className="text-[11px] text-gray-500 truncate md:hidden">{contact.company}</p>
+                    <p className="text-[10px] text-indigo-600 truncate md:hidden">{salesProductLabel(contact.tags)}</p>
                   </div>
                 </div>
                 {/* Company - desktop */}
                 <div className="hidden md:block md:col-span-3">
                   <p className="text-sm text-gray-700 truncate">{contact.company || "—"}</p>
                   <p className="text-[11px] text-gray-400 truncate">{contact.jobTitle}</p>
+                  <p className="text-[10px] text-indigo-600 truncate">{salesProductLabel(contact.tags)}</p>
                 </div>
                 {/* Network */}
                 <div className="hidden md:block md:col-span-2">
