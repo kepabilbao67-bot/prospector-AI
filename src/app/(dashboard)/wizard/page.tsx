@@ -77,8 +77,9 @@ export default function WizardPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: result.name, description: `Generada por IA - ${data.objective}`, network: data.network, settings: { ...result.settings, salesProduct: data.salesProduct, product: data.product }, steps: result.steps.map((s) => ({ type: s.type, network: s.network, delayHours: s.delayHours, config: { description: s.description } })) }),
     });
-    if (!response.ok) throw new Error(`No se pudo guardar (${response.status})`);
-    setSaveStatus("Campaña guardada: respuesta confirmada por la API.");
+    const saved = await response.json();
+    if (!response.ok || !saved?.id || saved.status !== "draft") throw new Error(saved?.error || `No se confirmó el borrador (${response.status}).`);
+    setSaveStatus("Borrador confirmado y guardado. No se ha activado ni enviado nada.");
     } catch (e) { setSaveStatus(e instanceof Error ? e.message : "No se pudo guardar"); }
   }
 
