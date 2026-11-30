@@ -11,6 +11,7 @@ interface WizardData {
   product: { name: string; description: string; price: string; benefits: string[] };
   tone: string;
   effort: string;
+  salesProduct: string;
 }
 
 interface GeneratedCampaign {
