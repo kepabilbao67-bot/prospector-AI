@@ -34,7 +34,7 @@ export async function POST(request:NextRequest){
   const contact=await prisma.contact.create({data:{
    userId,firstName:p.firstName.trim(),lastName:text("lastName"),email:text("email"),
    company:text("company"),jobTitle:text("jobTitle"),network:text("network")||"other",
-   profileUrl:text("profileUrl"),tags:"[]",status:"new",score:0,
+   phone:text("phone"),notes:text("notes"),profileUrl:text("profileUrl"),tags:JSON.stringify(tags),status:"new",score:0,
   }});
   return NextResponse.json(contact,{status:201});
  }catch{return NextResponse.json({error:"No se pudo guardar el contacto"},{status:503});}
