@@ -30,7 +30,7 @@ export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all" });
+  const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all", city: "all", sector: "", size: "all", need: "" });
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
   const [aiScore, setAiScore] = useState<{ score: number; reasons: string[]; recommendation: string } | null>(null);
@@ -40,6 +40,10 @@ export default function ContactsPage() {
     try {
       const params = new URLSearchParams();
       if (filters.product !== "all") params.set("product", filters.product);
+      if (filters.city !== "all") params.set("city", filters.city.toLowerCase());
+      if (filters.sector.trim()) params.set("sector", filters.sector.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+      if (filters.size !== "all") params.set("size", filters.size);
+      if (filters.need.trim()) params.set("need", filters.need.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
       if (filters.network !== "all") params.set("network", filters.network);
       if (filters.status !== "all") params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
@@ -90,6 +94,12 @@ export default function ContactsPage() {
           className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
           value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
         <label className="block text-xs font-semibold text-gray-600">Filtrar por herramienta o proyecto<select aria-label="Filtrar por proyecto" value={filters.product} onChange={(e) => setFilters({ ...filters, product: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Todos los proyectos</option>{SALES_TARGETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-xs font-semibold text-gray-600">Municipio<select value={filters.city} onChange={e=>setFilters({...filters,city:e.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Todos los municipios</option>{["Bilbao","Barakaldo","Getxo","Durango","Portugalete","Santurtzi","Basauri","Galdakao","Leioa","Sestao","Erandio","Balmaseda"].map(city=><option key={city} value={city}>{city}</option>)}</select></label>
+          <label className="text-xs font-semibold text-gray-600">Sector / actividad<input value={filters.sector} onChange={e=>setFilters({...filters,sector:e.target.value})} placeholder="Ej. instalaciones eléctricas" className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"/></label>
+          <label className="text-xs font-semibold text-gray-600">Tamaño<select value={filters.size} onChange={e=>setFilters({...filters,size:e.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Cualquier tamaño</option><option value="solo">Autónomos</option><option value="small">Pequeñas empresas</option><option value="medium">Medianas empresas</option><option value="large">Grandes empresas</option></select></label>
+          <label className="text-xs font-semibold text-gray-600">Necesidad<input value={filters.need} onChange={e=>setFilters({...filters,need:e.target.value})} placeholder="Ej. presupuestos, CRM" className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"/></label>
+        </div>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {["all", "linkedin", "fiverr", "twitter", "instagram", "email"].map((n) => (
             <button key={n} onClick={() => setFilters({ ...filters, network: n })}
