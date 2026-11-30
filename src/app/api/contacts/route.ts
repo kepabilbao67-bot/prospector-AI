@@ -13,7 +13,7 @@ export async function GET(request:NextRequest){
   const validProduct = product && product!=="all" && isSalesTargetId(product) ? product : null;
   if(product && product!=="all" && !validProduct) return NextResponse.json({error:"Filtro de proyecto no válido"},{status:400});
   const tagFilters: {tags:{contains:string}}[] = FILTER_KEYS.flatMap(key => { const value=searchParams.get(key); return value && value!=="all" && /^[a-z0-9-]{1,64}$/.test(value) ? [{tags:{contains:filterTag(key,value)}}] : []; });
-  if(product && product!=="all") tagFilters.push({tags:{contains:productTag(product)}});
+  if(validProduct) tagFilters.push({tags:{contains:productTag(validProduct)}});
   const contacts=await prisma.contact.findMany({
    where:{userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(tagFilters.length?{AND:tagFilters}:{}),
     ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}}]}:{})},
