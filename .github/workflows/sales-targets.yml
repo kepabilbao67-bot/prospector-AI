@@ -7,6 +7,9 @@ on:
     paths:
       - "src/lib/sales-targets.ts"
       - "tests/session.test.mjs"
+      - "src/app/api/auth/logout/route.ts"
+      - "src/app/api/auth/login/route.ts"
+      - "tests/auth-crm-campaigns-http.test.mjs"
       - "src/app/api/contacts/route.ts"
       - "src/lib/session.ts"
       - "src/proxy.ts"
@@ -14,6 +17,7 @@ on:
       - "src/app/(dashboard)/campaigns/page.tsx"
       - "src/app/api/campaigns/[id]/route.ts"
       - "src/app/api/campaigns/route.ts"
+      - "src/app/(dashboard)/campaigns/page.tsx"
       - "src/app/(dashboard)/contacts/page.tsx"
       - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
@@ -29,6 +33,7 @@ on:
       - "src/app/(dashboard)/contacts/page.tsx"
       - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
+      - "tests/auth-crm-campaigns-http.test.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
       - "prisma/schema.prisma"
@@ -67,3 +72,18 @@ jobs:
         run: node --test tests/sales-filters-sqlite.test.mjs
         env:
           DATABASE_URL: file:/tmp/prospector-sales-filters.db
+      - name: Build Next.js production bundle
+        run: pnpm exec next build
+        env:
+          DATABASE_URL: file:/tmp/prospector-http.db
+          AUTH_SECRET: test-only-auth-secret-for-ci-http-integration-32bytes
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Prepare isolated HTTP database schema
+        run: pnpm exec prisma db push --skip-generate
+        env:
+          DATABASE_URL: file:/tmp/prospector-http.db
+      - name: Test real HTTP login, CRM and campaign tenant boundaries
+        run: node --test tests/auth-crm-campaigns-http.test.mjs
+        env:
+          DATABASE_URL: file:/tmp/prospector-http.db
+          AUTH_SECRET: test-only-auth-secret-for-ci-http-integration-32bytes
