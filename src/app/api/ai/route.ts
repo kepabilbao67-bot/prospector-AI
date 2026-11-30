@@ -1,62 +1,67 @@
-import { NextRequest, NextResponse } from "next/server";
-import { generateMessage, generateVariations, calculateLeadScore, generateCampaignStrategy, OBJECTION_HANDLERS, type AIContext } from "@/lib/ai";
+import {NextRequest,NextResponse} from "next/server";
+import {SESSION_COOKIE,verifySession} from "@/lib/session";
+import {generateMessage,generateVariations,calculateLeadScore,generateCampaignStrategy,OBJECTION_HANDLERS,type AIContext} from "@/lib/ai";
 
-// POST /api/ai - AI operations
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { action } = body;
-
-    switch (action) {
-      case "generate_message": {
-        const context: AIContext = body.context;
-        const result = generateMessage(context);
-        return NextResponse.json(result);
-      }
-
-      case "generate_variations": {
-        const context: AIContext = body.context;
-        const count = body.count || 3;
-        const result = generateVariations(context, count);
-        return NextResponse.json(result);
-      }
-
-      case "score_lead": {
-        const result = calculateLeadScore(body.contact);
-        return NextResponse.json(result);
-      }
-
-      case "generate_strategy": {
-        const result = generateCampaignStrategy(body.params);
-        return NextResponse.json(result);
-      }
-
-      case "handle_objection": {
-        const { message, contactName, language } = body;
-        const lang = language || "es";
-        const lower = message.toLowerCase();
-        
-        // Find matching objection type
-        for (const [type, handler] of Object.entries(OBJECTION_HANDLERS)) {
-          if (handler.trigger.some(t => lower.includes(t))) {
-            const responses = handler.responses[lang] || handler.responses.es;
-            const response = responses[Math.floor(Math.random() * responses.length)]
-              .replace(/\{firstName\}/g, contactName || "")
-              .replace(/\{product\}/g, body.product || "nuestra solución")
-              .replace(/\{price\}/g, body.price || "")
-              .replace(/\{benefit\}/g, body.benefit || "mejorar resultados")
-              .replace(/\{timeline\}/g, body.timeline || "poco tiempo");
-            return NextResponse.json({ type, response, confidence: 85 });
-          }
-        }
-        return NextResponse.json({ type: "unknown", response: "No se detectó objeción específica", confidence: 30 });
-      }
-
-      default:
-        return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+const text=(value:unknown,max=500)=>typeof value==="string"?value.slice(0,max):"";
+export async function POST(request:NextRequest){
+ const session=await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+ if(!session)return NextResponse.json({error:"Unauthorized"},{status:401});
+ let body:unknown;
+ try{body=await request.json();}catch{return NextResponse.json({error:"JSON inválido"},{status:400});}
+ if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Solicitud inválida"},{status:400});
+ const input=body as Record<string,unknown>,action=input.action;
+ try{
+  switch(action){
+   case "generate_message":
+   case "generate_variations":{
+    const raw=input.context;
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))return NextResponse.json({error:"Contexto inválido"},{status:400});
+    const context=raw as Record<string,unknown>,contact=context.contact;
+    if(!contact||typeof contact!=="object"||Array.isArray(contact))return NextResponse.json({error:"Contacto inválido"},{status:400});
+    const person=contact as Record<string,unknown>;
+    const tone=context.tone,language=context.language,messageType=context.messageType;
+    if(typeof person.firstName!=="string"||person.firstName.length>120||typeof person.network!=="string"||person.network.length>40)return NextResponse.json({error:"Datos del contacto no válidos"},{status:400});
+    if(!["professional","casual","friendly","direct","creative"].includes(String(tone)))return NextResponse.json({error:"Tono no válido"},{status:400});
+    if(!["es","en"].includes(String(language)))return NextResponse.json({error:"Idioma no válido"},{status:400});
+    if(!["connection","first_message","follow_up","proposal","closing","cold_email"].includes(String(messageType)))return NextResponse.json({error:"Tipo de mensaje no válido"},{status:400});
+    const safeContext:AIContext={
+     contact:{firstName:person.firstName,lastName:text(person.lastName,120),company:text(person.company,160),jobTitle:text(person.jobTitle,120),network:person.network,notes:text(person.notes,1000)},
+     tone:tone as AIContext["tone"],language:language as AIContext["language"],messageType:messageType as AIContext["messageType"],
+     ...(context.campaign&&typeof context.campaign==="object"?{campaign:context.campaign as AIContext["campaign"]}:{}),
+     ...(context.product&&typeof context.product==="object"?{product:context.product as AIContext["product"]}:{})
+    };
+    if(action==="generate_message")return NextResponse.json(generateMessage(safeContext));
+    const count=typeof input.count==="number"&&Number.isInteger(input.count)?Math.max(1,Math.min(5,input.count)):3;
+    return NextResponse.json(generateVariations(safeContext,count));
+   }
+   case "score_lead":{
+    if(!input.contact||typeof input.contact!=="object"||Array.isArray(input.contact))return NextResponse.json({error:"Contacto inválido"},{status:400});
+    const p=input.contact as Record<string,unknown>;
+    return NextResponse.json(calculateLeadScore({firstName:text(p.firstName,120),lastName:text(p.lastName,120),company:text(p.company,160),jobTitle:text(p.jobTitle,120),network:text(p.network,40),status:text(p.status,30)}));
+   }
+   case "generate_strategy":{
+    if(!input.params||typeof input.params!=="object"||Array.isArray(input.params))return NextResponse.json({error:"Parámetros de campaña inválidos"},{status:400});
+    const p=input.params as Record<string,unknown>;
+    return NextResponse.json(generateCampaignStrategy({network:text(p.network,40),objective:text(p.objective,120),product:p.product&&typeof p.product==="object"?p.product as Record<string,unknown>:undefined,dailyBudgetTime:text(p.dailyBudgetTime,40)}));
+   }
+   case "handle_objection":{
+    const message=text(input.message,3000);if(!message.trim())return NextResponse.json({error:"Mensaje de objeción obligatorio"},{status:400});
+    const language=input.language==="en"?"en":"es",lower=message.toLowerCase();
+    for(const [type,handler] of Object.entries(OBJECTION_HANDLERS)){
+     if(handler.trigger.some(trigger=>lower.includes(trigger))){
+      const responses=handler.responses[language]||handler.responses.es;
+      const response=responses[Math.floor(Math.random()*responses.length)]
+       .replace(/\{firstName\}/g,"g",text(input.contactName,120))
+       .replace(/\{product\}/g,text(input.product,160)||"nuestra solución")
+       .replace(/\{price\}/g,text(input.price,80))
+       .replace(/\{benefit\}/g,text(input.benefit,200)||"mejorar resultados")
+       .replace(/\{timeline\}/g,text(input.timeline,100)||"poco tiempo");
+      return NextResponse.json({type,response,confidence:85});
+     }
     }
-  } catch (error) {
-    console.error("AI API error:", error);
-    return NextResponse.json({ error: "AI processing failed" }, { status: 500 });
+    return NextResponse.json({type:"unknown",response:"No se detectó una objeción específica",confidence:30});
+   }
+   default:return NextResponse.json({error:"Acción de IA no permitida"},{status:400});
   }
+ }catch{return NextResponse.json({error:"No se pudo generar el contenido IA"},{status:503});}
 }
