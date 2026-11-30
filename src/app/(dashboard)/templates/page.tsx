@@ -28,28 +28,33 @@ export default function TemplatesPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [selected, setSelected] = useState<Template | null>(null);
   const [filterNetwork, setFilterNetwork] = useState("all");
+  const [error,setError] = useState<string|null>(null);
+  const [saving,setSaving] = useState(false);
 
   async function loadTemplates() {
-    setLoading(true);
+    setLoading(true);setError(null);
     try {
       const params = new URLSearchParams();
       if (filterNetwork !== "all") params.set("network", filterNetwork);
       const res = await fetch(`/api/templates?${params.toString()}`);
       const data = await res.json();
-      setTemplates(data.templates || []);
-    } catch { setTemplates([]); }
-    setLoading(false);
+      if(!res.ok||!Array.isArray(data?.templates))throw new Error(data?.error||`No se pudieron consultar las plantillas (HTTP ${res.status}).`);
+      setTemplates(data.templates);
+    } catch(e) { setError(e instanceof Error?e.message:"No se pudieron consultar las plantillas."); }
+    finally { setLoading(false); }
   }
 
   useEffect(() => { loadTemplates(); }, [filterNetwork]);
 
   async function createTemplate(formData: FormData) {
-    await fetch("/api/templates", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: formData.get("name"), network: formData.get("network"), type: formData.get("type"), subject: formData.get("subject") || null, content: formData.get("content") }),
-    });
-    setShowCreate(false);
-    loadTemplates();
+    setSaving(true);setError(null);
+    try{
+      const response=await fetch("/api/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:formData.get("name"),network:formData.get("network"),type:formData.get("type"),subject:formData.get("subject")||null,content:formData.get("content")})});
+      const data=await response.json();
+      if(!response.ok||!data?.id)throw new Error(data?.error||"No se confirmó el guardado de la plantilla.");
+      setShowCreate(false);await loadTemplates();
+    }catch(e){setError(e instanceof Error?e.message:"No se pudo guardar la plantilla.");}
+    finally{setSaving(false);}
   }
 
   // Preview with sample data
@@ -63,6 +68,7 @@ export default function TemplatesPage() {
 
   return (
     <div className="space-y-4">
+      {error&&<p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-gray-900">Templates</h1>
@@ -179,7 +185,7 @@ export default function TemplatesPage() {
               <textarea name="content" required rows={5} placeholder="Contenido... Usa {{firstName}}, {{company}}, {{jobTitle}}"
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm font-mono outline-none focus:ring-2 focus:ring-gray-900" />
               <p className="text-[10px] text-gray-400">Variables: {"{{firstName}}, {{lastName}}, {{company}}, {{jobTitle}}"}</p>
-              <button type="submit" className="w-full py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium">Crear</button>
+              <button type="submit" disabled={saving} className="w-full py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium disabled:opacity-50">{saving?"Guardando…":"Guardar plantilla"}</button>
             </form>
           </div>
         </div>
