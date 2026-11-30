@@ -127,6 +127,10 @@ export default function ContactsPage() {
 
       {/* Search + Filters */}
       <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Filtros de clientes</p>
+          <button type="button" onClick={() => setFilters({network:"all",status:"all",search:"",product:"all",city:"all",sector:"",size:"all",need:""})} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Limpiar filtros</button>
+        </div>
         <input type="text" placeholder="Buscar por nombre, empresa, cargo o correo..."
           className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
           value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
