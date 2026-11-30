@@ -68,12 +68,14 @@ export default function ContactsPage() {
   }
 
   async function addContact(formData: FormData) {
-    await fetch("/api/contacts", {
+    const response = await fetch("/api/contacts", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct") }),
     });
+    const result = await response.json();
+    if (!response.ok || !result?.id) { window.alert(result?.error || "No se pudo confirmar el guardado. Conserva los datos y vuelve a intentarlo."); return; }
     setShowAdd(false);
-    loadContacts();
+    await loadContacts();
   }
 
   return (
@@ -100,6 +102,7 @@ export default function ContactsPage() {
           <label className="text-xs font-semibold text-gray-600">Tamaño<select value={filters.size} onChange={e=>setFilters({...filters,size:e.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Cualquier tamaño</option><option value="solo">Autónomos</option><option value="small">Pequeñas empresas</option><option value="medium">Medianas empresas</option><option value="large">Grandes empresas</option></select></label>
           <label className="text-xs font-semibold text-gray-600">Necesidad<input value={filters.need} onChange={e=>setFilters({...filters,need:e.target.value})} placeholder="Ej. presupuestos, CRM" className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"/></label>
         </div>
+        <label className="block text-xs font-semibold text-gray-600">Estado comercial<select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Todos los estados</option>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {["all", "linkedin", "fiverr", "twitter", "instagram", "email"].map((n) => (
             <button key={n} onClick={() => setFilters({ ...filters, network: n })}
