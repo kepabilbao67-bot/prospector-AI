@@ -19,8 +19,7 @@ export default function OnboardingPage() {
     );
   }
 
-  async function finishOnboarding() {
-    await fetch("/api/seed", { method: "POST" });
+  function finishOnboarding() {
     router.push("/wizard");
   }
 
@@ -195,7 +194,7 @@ export default function OnboardingPage() {
               onClick={finishOnboarding}
               className="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl font-bold text-lg active:scale-95 shadow-lg shadow-blue-200 transition-all"
             >
-              ✨ Crear mi primera campaña con IA
+              ✨ Continuar al asistente de campañas
             </button>
             <button
               onClick={() => { finishOnboarding(); router.push("/"); }}
