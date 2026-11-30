@@ -12,7 +12,7 @@ export default function FindClientsPage(){
  async function save(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const form=e.currentTarget,fd=new FormData(form);setBusy(true);setMessage("");
   try{
-   const response=await fetch("/api/contacts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({firstName:fd.get("name"),company:fd.get("name"),email:fd.get("email"),phone:fd.get("phone"),profileUrl:fd.get("source"),network:fd.get("network"),salesProduct:target,notes:["Proyecto: "+selected.name,"Propuesta: "+selected.offer,"Sector buscado: "+sector,"Zona: "+city,"Tamaño orientativo: "+size,"Necesidad a verificar: "+need,"Siguiente acción: "+fd.get("nextAction")].join("\n")})});
+   const response=await fetch("/api/contacts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({firstName:fd.get("name"),company:fd.get("name"),email:fd.get("email"),phone:fd.get("phone"),profileUrl:fd.get("source"),network:fd.get("network"),salesProduct:target,salesFilters:{city,sector,size,need},notes:["Proyecto: "+selected.name,"Propuesta: "+selected.offer,"Sector buscado: "+sector,"Zona: "+city,"Tamaño orientativo: "+size,"Necesidad a verificar: "+need,"Siguiente acción: "+fd.get("nextAction")].join("\n")})});
    const data=await response.json();if(!response.ok||!data?.id)throw new Error(data?.error||"El servidor no confirmó el guardado.");
    setMessage("Oportunidad guardada en el CRM y clasificada para "+selected.name+".");form.reset();
   }catch(err){setMessage(err instanceof Error?err.message:"No se pudo guardar.");}finally{setBusy(false);}
