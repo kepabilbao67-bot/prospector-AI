@@ -42,7 +42,17 @@ export async function POST(request:NextRequest){
    case "generate_strategy":{
     if(!input.params||typeof input.params!=="object"||Array.isArray(input.params))return NextResponse.json({error:"Parámetros de campaña inválidos"},{status:400});
     const p=input.params as Record<string,unknown>;
-    return NextResponse.json(generateCampaignStrategy({network:text(p.network,40),objective:text(p.objective,120),product:p.product&&typeof p.product==="object"?p.product as Record<string,unknown>:undefined,dailyBudgetTime:text(p.dailyBudgetTime,40)}));
+    const objectives=["get_clients","sell_product","grow_network","brand_awareness"] as const;
+    const effortLevels=["low","medium","high"] as const;
+    if(typeof p.objective!=="string"||!objectives.includes(p.objective as typeof objectives[number]))return NextResponse.json({error:"Objetivo no válido"},{status:400});
+    if(typeof p.dailyBudgetTime!=="string"||!effortLevels.includes(p.dailyBudgetTime as typeof effortLevels[number]))return NextResponse.json({error:"Nivel de esfuerzo no válido"},{status:400});
+    const rawProduct=p.product&&typeof p.product==="object"&&!Array.isArray(p.product)?p.product as Record<string,unknown>:undefined;
+    return NextResponse.json(generateCampaignStrategy({
+     network:text(p.network,40),
+     objective:p.objective as typeof objectives[number],
+     product:rawProduct?{name:text(rawProduct.name,160),price:text(rawProduct.price,80)}:undefined,
+     dailyBudgetTime:p.dailyBudgetTime as typeof effortLevels[number]
+    }));
    }
    case "handle_objection":{
     const message=text(input.message,3000);if(!message.trim())return NextResponse.json({error:"Mensaje de objeción obligatorio"},{status:400});
