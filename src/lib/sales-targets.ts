@@ -16,3 +16,7 @@ export function isSalesTargetId(value:unknown):value is SalesTargetId {
  return typeof value==="string" && SALES_TARGETS.some(item=>item.id===value);
 }
 export function productTag(value:SalesTargetId):string { return "product:"+value; }
+
+export function salesFilterTag(key:string,value:string):string {
+ return key+":"+value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);
+}
