@@ -79,6 +79,8 @@ export default function ContactsPage() {
   const [detailSaving, setDetailSaving] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailSaved, setDetailSaved] = useState<string | null>(null);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const [draftMessage, setDraftMessage] = useState<string | null>(null);
   const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all", city: "all", sector: "", size: "all", need: "" });
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
@@ -151,6 +153,31 @@ export default function ContactsPage() {
     } catch (error) {
       setDetailError(error instanceof Error ? error.message : "No se pudo guardar la ficha.");
     } finally { setDetailSaving(false); }
+  }
+
+  async function createDraftCampaignForContact() {
+    if (!selected || draftSaving) return;
+    setDraftSaving(true); setDraftMessage(null);
+    try {
+      const company = selected.company || [selected.firstName, selected.lastName].filter(Boolean).join(" ");
+      const response = await fetch("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: ("Seguimiento · " + company).slice(0,200),
+          description: "Borrador comercial vinculado desde el CRM. Completar propuesta y secuencia antes de cualquier activación.",
+          network: ["linkedin","fiverr","instagram","twitter","facebook","email","whatsapp","tiktok"].includes(selected.network) ? selected.network : "multi",
+          contactId: selected.id,
+          settings: { source: "CRM", manualDraft: true },
+          steps: [],
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result?.id || result.status !== "draft") throw new Error(result?.error || "No se confirmó el borrador.");
+      setDraftMessage("Borrador creado y vinculado al contacto. No se ha enviado ningún mensaje.");
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? error.message : "No se pudo crear el borrador.");
+    } finally { setDraftSaving(false); }
   }
 
   async function addContact(formData: FormData) {
@@ -331,6 +358,10 @@ export default function ContactsPage() {
               <label className="block text-xs font-semibold text-slate-700">Necesidad<input name="need" defaultValue={salesTagValue(selected.tags,"need")} placeholder="Presupuestos, CRM, incidencias…" className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm"/></label>
               <label className="block text-xs font-semibold text-slate-700">Notas y siguiente acción<textarea name="notes" defaultValue={selected.notes || ""} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm" placeholder="Llamar, preparar demo, solicitar reunión…"/></label>
               <button type="submit" disabled={detailSaving} className="w-full rounded-lg bg-indigo-700 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{detailSaving?"Guardando…":"Guardar clasificación y seguimiento"}</button>
+              <div className="border-t border-indigo-100 pt-3">
+                <button type="button" onClick={()=>void createDraftCampaignForContact()} disabled={draftSaving} className="w-full rounded-lg border border-indigo-200 bg-white py-2.5 text-xs font-semibold text-indigo-700 disabled:opacity-50">{draftSaving?"Creando borrador…":"Crear borrador de campaña para este contacto"}</button>
+                {draftMessage && <p role="status" className="mt-2 text-xs text-slate-600">{draftMessage}</p>}
+              </div>
               <p className="text-[10px] text-slate-500">Los mensajes y la vinculación a campañas siguen deshabilitados hasta terminar la API segura de campañas.</p>
             </form>
           </div>
