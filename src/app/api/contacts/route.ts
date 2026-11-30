@@ -70,7 +70,7 @@ export async function PATCH(request:NextRequest){
    if(hasStatus)update.status=p.status;
    if(hasProduct||hasFilters){
     let existing:unknown=[];
-    try{existing=JSON.parse(current.tags||"[]");}catch{return null;}
+    try{existing=JSON.parse(current.tags||"[]");}catch{throw new Error("Las etiquetas heredadas de este contacto no se pueden interpretar; no se ha modificado.");}
     const changes:Record<string,unknown>={};
     if(hasProduct)changes.salesProduct=p.salesProduct===""?null:p.salesProduct;
     if(hasFilters)changes.salesFilters=p.salesFilters;
