@@ -12,7 +12,7 @@ export async function proxy(request:NextRequest){
   return NextResponse.redirect(loginUrl);
  }
  const campaignDetailApi=path.startsWith("/api/campaigns/")&&path.split("/").length===4;
- const safePrivateApi=path==="/api/contacts"||path==="/api/campaigns"||campaignDetailApi;
+ const safePrivateApi=path==="/api/contacts"||path==="/api/campaigns"||path==="/api/ai"||campaignDetailApi;
  if(path.startsWith("/api/")&&!safePrivateApi)return NextResponse.json({error:"Endpoint pending tenant isolation"},{status:503});
  return NextResponse.next();
 }
