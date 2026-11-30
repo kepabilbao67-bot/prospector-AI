@@ -20,12 +20,16 @@ export async function GET(request:NextRequest){
    return [{tags:{contains:salesFilterTag(key,value)}}];
   });
   if(validProduct) tagFilters.push({tags:{contains:productTag(validProduct)}});
-  const contacts=await prisma.contact.findMany({
-   where:{userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(tagFilters.length?{AND:tagFilters}:{}),
-    ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}},{jobTitle:{contains:search}},{email:{contains:search}}]}:{})},
-   orderBy:{createdAt:"desc"},take:50
-  });
-  return NextResponse.json({contacts,total:contacts.length,page:1,totalPages:1});
+  const rawPage=Number(searchParams.get("page")||1);
+  if(!Number.isInteger(rawPage)||rawPage<1||rawPage>10000)return NextResponse.json({error:"Página no válida"},{status:400});
+  const pageSize=50,skip=(rawPage-1)*pageSize;
+  const where={userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(tagFilters.length?{AND:tagFilters}:{}),
+   ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}},{jobTitle:{contains:search}},{email:{contains:search}}]}:{})};
+  const [contacts,total]=await Promise.all([
+   prisma.contact.findMany({where,orderBy:{createdAt:"desc"},skip,take:pageSize}),
+   prisma.contact.count({where})
+  ]);
+  return NextResponse.json({contacts,total,page:rawPage,pageSize,totalPages:Math.max(1,Math.ceil(total/pageSize))},{headers:{"Cache-Control":"private, no-store"}});
  }catch{return NextResponse.json({error:"CRM no disponible"},{status:503});}
 }
 export async function POST(request:NextRequest){
