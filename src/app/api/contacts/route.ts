@@ -10,7 +10,8 @@ export async function GET(request:NextRequest){
  try {
   const {searchParams}=new URL(request.url);
   const network=searchParams.get("network"), status=searchParams.get("status"), search=searchParams.get("search"), product=searchParams.get("product");
-  if(product && product!=="all" && !isSalesTargetId(product)) return NextResponse.json({error:"Filtro de proyecto no válido"},{status:400});
+  const validProduct = product && product!=="all" && isSalesTargetId(product) ? product : null;
+  if(product && product!=="all" && !validProduct) return NextResponse.json({error:"Filtro de proyecto no válido"},{status:400});
   const tagFilters: {tags:{contains:string}}[] = FILTER_KEYS.flatMap(key => { const value=searchParams.get(key); return value && value!=="all" && /^[a-z0-9-]{1,64}$/.test(value) ? [{tags:{contains:filterTag(key,value)}}] : []; });
   if(product && product!=="all") tagFilters.push({tags:{contains:productTag(product)}});
   const contacts=await prisma.contact.findMany({
