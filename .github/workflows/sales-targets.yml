@@ -9,6 +9,7 @@ on:
       - "tests/session.test.mjs"
       - "src/app/api/auth/logout/route.ts"
       - "src/app/api/auth/login/route.ts"
+      - "src/app/api/ai/route.ts"
       - "tests/auth-crm-campaigns-http.test.mjs"
       - "src/app/api/contacts/route.ts"
       - "src/lib/session.ts"
