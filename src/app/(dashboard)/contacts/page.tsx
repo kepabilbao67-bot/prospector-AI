@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SALES_TARGETS } from "@/lib/sales-targets";
 
 interface Contact {
   id: string;
@@ -29,7 +30,7 @@ export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ network: "all", status: "all", search: "" });
+  const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all" });
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
   const [aiScore, setAiScore] = useState<{ score: number; reasons: string[]; recommendation: string } | null>(null);
@@ -38,6 +39,7 @@ export default function ContactsPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams();
+      if (filters.product !== "all") params.set("product", filters.product);
       if (filters.network !== "all") params.set("network", filters.network);
       if (filters.status !== "all") params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
@@ -64,7 +66,7 @@ export default function ContactsPage() {
   async function addContact(formData: FormData) {
     await fetch("/api/contacts", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl") }),
+      body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct") }),
     });
     setShowAdd(false);
     loadContacts();
@@ -87,6 +89,7 @@ export default function ContactsPage() {
         <input type="text" placeholder="Buscar por nombre, empresa..."
           className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
           value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+        <label className="block text-xs font-semibold text-gray-600">Filtrar por herramienta o proyecto<select aria-label="Filtrar por proyecto" value={filters.product} onChange={(e) => setFilters({ ...filters, product: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Todos los proyectos</option>{SALES_TARGETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {["all", "linkedin", "fiverr", "twitter", "instagram", "email"].map((n) => (
             <button key={n} onClick={() => setFilters({ ...filters, network: n })}
@@ -235,6 +238,7 @@ export default function ContactsPage() {
                 <input name="company" placeholder="Empresa" className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900" />
                 <input name="jobTitle" placeholder="Cargo" className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900" />
               </div>
+              <select name="salesProduct" required defaultValue="general" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900"><option value="" disabled>Proyecto / herramienta de interés</option>{SALES_TARGETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
               <select name="network" required className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900">
                 <option value="linkedin">LinkedIn</option>
                 <option value="fiverr">Fiverr</option>
