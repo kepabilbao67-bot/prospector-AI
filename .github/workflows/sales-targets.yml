@@ -10,6 +10,7 @@ on:
       - "src/app/(dashboard)/contacts/page.tsx"
       - "src/app/(dashboard)/find-clients/page.tsx"
       - "tests/sales-targets.test.mjs"
+      - "tests/sales-filters-sqlite.test.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
       - "prisma/schema.prisma"
@@ -49,3 +50,11 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: Test product catalog and Spanish filter normalization
         run: node --experimental-strip-types --test tests/sales-targets.test.mjs
+      - name: Prepare isolated SQLite schema
+        run: pnpm exec prisma db push --skip-generate
+        env:
+          DATABASE_URL: file:/tmp/prospector-sales-filters.db
+      - name: Test CRM filters and owner isolation against SQLite
+        run: node --test tests/sales-filters-sqlite.test.mjs
+        env:
+          DATABASE_URL: file:/tmp/prospector-sales-filters.db
