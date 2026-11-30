@@ -5,7 +5,7 @@ import { SALES_TARGETS, isSalesTargetId, productTag, salesFilterTag } from "../s
 test("sales catalog has unique stable IDs and named Kepa products", () => {
   const ids = SALES_TARGETS.map(item => item.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ["electric","reformas","fincas","llamadas","autonomo","documentos","publicidad","viral","seguros","personalizado"]) {
+  for (const id of ["electric","reformas","fincas","llamadas","autonomo","documentos","albaranes","publicidad","prospector","viral","seguros","agenda","hosteleria","centro-ia","robot","boveda","metales","quant","poker","diamonds","english","orbit","personalizado"]) {
     assert.equal(isSalesTargetId(id), true);
   }
   assert.equal(isSalesTargetId("otro-proyecto-inventado"), false);
