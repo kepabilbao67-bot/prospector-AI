@@ -193,7 +193,7 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   assert.equal(secondPage.page,2);
   assert.equal(secondPage.total,firstPage.total);
   assert.equal(secondPage.contacts.length,firstPage.total-50);
-  assert.ok(secondPage.contacts.every(item=>item.userId===owner.id||item.id));
+  assert.ok(secondPage.contacts.every(item=>item.userId===owner.id),"page two must contain only the authenticated owner records");
   const filteredSecondPage=await fetch(origin+"/api/contacts?product=general&city=bilbao&page=2",{headers:{cookie:ownerCookie}});
   assert.equal(filteredSecondPage.status,200);
   assert.equal((await filteredSecondPage.json()).page,2);
