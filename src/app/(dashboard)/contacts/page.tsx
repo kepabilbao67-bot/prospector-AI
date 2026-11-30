@@ -127,7 +127,7 @@ export default function ContactsPage() {
 
       {/* Search + Filters */}
       <div className="space-y-2">
-        <input type="text" placeholder="Buscar por nombre, empresa..."
+        <input type="text" placeholder="Buscar por nombre, empresa, cargo o correo..."
           className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none"
           value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
         <label className="block text-xs font-semibold text-gray-600">Filtrar por herramienta o proyecto<select aria-label="Filtrar por proyecto" value={filters.product} onChange={(e) => setFilters({ ...filters, product: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm"><option value="all">Todos los proyectos</option>{SALES_TARGETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
