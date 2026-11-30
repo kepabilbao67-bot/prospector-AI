@@ -11,8 +11,10 @@ export async function GET(request:NextRequest){
   const {searchParams}=new URL(request.url);
   const network=searchParams.get("network"), status=searchParams.get("status"), search=searchParams.get("search"), product=searchParams.get("product");
   if(product && product!=="all" && !isSalesTargetId(product)) return NextResponse.json({error:"Filtro de proyecto no válido"},{status:400});
+  const tagFilters: {tags:{contains:string}}[] = FILTER_KEYS.flatMap(key => { const value=searchParams.get(key); return value && value!=="all" && /^[a-z0-9-]{1,64}$/.test(value) ? [{tags:{contains:filterTag(key,value)}}] : []; });
+  if(product && product!=="all") tagFilters.push({tags:{contains:productTag(product)}});
   const contacts=await prisma.contact.findMany({
-   where:{userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(product&&product!=="all"?{tags:{contains:productTag(product)}}:{}),
+   where:{userId,...(network&&network!=="all"?{network}:{}),...(status&&status!=="all"?{status}:{}),...(tagFilters.length?{AND:tagFilters}:{}),
     ...(search?{OR:[{firstName:{contains:search}},{lastName:{contains:search}},{company:{contains:search}}]}:{})},
    orderBy:{createdAt:"desc"},take:50
   });
@@ -29,7 +31,9 @@ export async function POST(request:NextRequest){
  const salesProduct=p.salesProduct===undefined||p.salesProduct===null?null:p.salesProduct;
  if(salesProduct!==null&&!isSalesTargetId(salesProduct))return NextResponse.json({error:"Proyecto comercial no válido"},{status:400});
  const existingTags=Array.isArray(p.tags)?p.tags.filter((tag):tag is string=>typeof tag==="string").slice(0,30):[];
- const tags=[...new Set([...existingTags,...(salesProduct?[productTag(salesProduct)]:[])])];
+ const filters=p.salesFilters && typeof p.salesFilters==="object"&&!Array.isArray(p.salesFilters)?p.salesFilters as Record<string,unknown>:{};
+ const filterTags=FILTER_KEYS.flatMap(key=>{const value=filters[key];return typeof value==="string"&&value.trim()?[filterTag(key,value)]:[];});
+ const tags=[...new Set([...existingTags,...(salesProduct?[productTag(salesProduct)]:[]),...filterTags])];
  try{
   const contact=await prisma.contact.create({data:{
    userId,firstName:p.firstName.trim(),lastName:text("lastName"),email:text("email"),
