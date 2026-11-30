@@ -6,6 +6,7 @@ on:
       - security/fail-closed-dashboard-20261031
     paths:
       - "src/lib/sales-targets.ts"
+      - "tests/session.test.mjs"
       - "src/app/api/contacts/route.ts"
       - "src/lib/session.ts"
       - "src/proxy.ts"
@@ -56,6 +57,8 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: Test product catalog and Spanish filter normalization
         run: node --experimental-strip-types --test tests/sales-targets.test.mjs
+      - name: Test signed session verification
+        run: node --experimental-strip-types --test tests/session.test.mjs
       - name: Prepare isolated SQLite schema
         run: pnpm exec prisma db push --skip-generate
         env:
