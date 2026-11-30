@@ -87,7 +87,7 @@ export default function ContactsPage() {
     try {
       const response = await fetch("/api/contacts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct") }),
+        body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct"), salesFilters: { city: formData.get("city"), sector: formData.get("sector"), size: formData.get("size"), need: formData.get("need") } }),
       });
       const result = await response.json();
       if (!response.ok || !result?.id) throw new Error(result?.error || "No se pudo confirmar el guardado.");
@@ -259,7 +259,7 @@ export default function ContactsPage() {
       {/* Add Contact */}
       {showAdd && (
         <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50">
-          <div className="bg-white rounded-t-2xl md:rounded-xl p-5 w-full max-w-md">
+          <div className="bg-white rounded-t-2xl md:rounded-xl p-5 w-full max-w-md max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold text-gray-900">Nuevo contacto</h2>
               <button onClick={() => setShowAdd(false)} className="text-gray-400 text-xl">×</button>
@@ -276,6 +276,12 @@ export default function ContactsPage() {
                 <input name="jobTitle" placeholder="Cargo" className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900" />
               </div>
               <select name="salesProduct" required defaultValue="general" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900"><option value="" disabled>Proyecto / herramienta de interés</option>{SALES_TARGETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+              <div className="grid grid-cols-2 gap-2">
+                <select name="city" defaultValue="" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm"><option value="">Municipio (opcional)</option>{["Bilbao","Barakaldo","Getxo","Durango","Portugalete","Santurtzi","Basauri","Galdakao","Leioa","Sestao","Erandio","Balmaseda"].map(city=><option key={city} value={city}>{city}</option>)}</select>
+                <select name="size" defaultValue="" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm"><option value="">Tamaño (opcional)</option><option value="solo">Autónomo / 1</option><option value="micro">2–9 empleados</option><option value="small">10–49 empleados</option><option value="medium">50–249 empleados</option><option value="large">250+ empleados</option></select>
+              </div>
+              <input name="sector" placeholder="Sector / actividad (opcional)" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm"/>
+              <input name="need" placeholder="Necesidad / problema (opcional)" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm"/>
               <select name="network" required className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900">
                 <option value="linkedin">LinkedIn</option>
                 <option value="fiverr">Fiverr</option>
