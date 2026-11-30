@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SALES_TARGETS, productTag } from "@/lib/sales-targets";
+import { SALES_TARGETS, productTag, salesFilterTag } from "@/lib/sales-targets";
 
 interface Contact {
   id: string;
@@ -49,7 +49,7 @@ export default function ContactsPage() {
     try {
       const params = new URLSearchParams();
       if (filters.product !== "all") params.set("product", filters.product);
-      if (filters.city !== "all") params.set("city", filters.city.toLowerCase());
+      if (filters.city !== "all") params.set("city", salesFilterTag("city", filters.city).slice(5));
       if (filters.sector.trim()) params.set("sector", filters.sector.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
       if (filters.size !== "all") params.set("size", filters.size);
       if (filters.need.trim()) params.set("need", filters.need.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
