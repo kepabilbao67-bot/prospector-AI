@@ -53,7 +53,7 @@ export default function QueuePage() {
       {error&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Cola en modo seguro.</strong> {error} No se programan ni ejecutan mensajes, conexiones o acciones externas desde esta versión.</div>}
 
       {/* Status tabs */}
-      <div className="grid grid-cols-5 gap-2">
+      {!error&&<div className="grid grid-cols-5 gap-2">
         {[
           { key: "pending", label: "Pendientes" },
           { key: "processing", label: "En proceso" },
@@ -69,10 +69,12 @@ export default function QueuePage() {
             <p className="text-[10px] text-gray-500">{label}</p>
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Tasks */}
-      {loading ? (
+      {error ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No se muestra ninguna tarea como pendiente o ejecutada. La cola está deshabilitada en esta versión.</div>
+      ) : loading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" /></div>
       ) : tasks.length === 0 ? (
         <div className="text-center py-12 border border-gray-200 rounded-lg">
