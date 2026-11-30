@@ -14,6 +14,8 @@ on:
       - "src/app/api/contacts/route.ts"
       - "src/lib/session.ts"
       - "src/proxy.ts"
+      - "src/app/login/page.tsx"
+      - "src/app/api/health/route.ts"
       - "src/app/(dashboard)/wizard/page.tsx"
       - "src/app/(dashboard)/campaigns/page.tsx"
       - "src/app/api/campaigns/[id]/route.ts"
