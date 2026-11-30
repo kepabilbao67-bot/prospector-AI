@@ -35,6 +35,8 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
 
   const anonymousApi=await fetch(origin+"/api/contacts",{redirect:"manual"});
   assert.equal(anonymousApi.status,401,"anonymous CRM API must return 401");
+  const anonymousAi=await fetch(origin+"/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate_strategy",params:{}})});
+  assert.equal(anonymousAi.status,401,"anonymous AI API must return 401");
   const anonymousPage=await fetch(origin+"/contacts",{redirect:"manual"});
   assert.equal(anonymousPage.status,307,"anonymous CRM page must redirect");
   assert.equal(new URL(anonymousPage.headers.get("location"),origin).pathname,"/login");
@@ -53,6 +55,17 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   }
   const ownerCookie=await login(owner.email);
   const otherCookie=await login(other.email);
+
+  const strategyResponse=await fetch(origin+"/api/ai",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   action:"generate_strategy",params:{network:"email",objective:"get_clients",product:{name:"Electricista 360",price:"Desde 49 €/mes"},dailyBudgetTime:"medium"}
+  })});
+  assert.equal(strategyResponse.status,200,"authenticated user should generate a local campaign strategy");
+  const strategy=await strategyResponse.json();assert.ok(strategy.name);assert.ok(Array.isArray(strategy.steps));
+  const messageResponse=await fetch(origin+"/api/ai",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   action:"generate_message",context:{contact:{firstName:"Responsable",company:"Instalaciones Norte",network:"email"},product:{name:"Electricista 360",description:"Gestión de partes y albaranes",price:"Desde 49 €/mes",benefits:["Menos tareas manuales"]},tone:"professional",language:"es",messageType:"first_message"}
+  })});
+  assert.equal(messageResponse.status,200,"authenticated user should generate a message draft");
+  assert.ok((await messageResponse.json()).message,"AI response must contain a message draft");
 
   const protectedPage=await fetch(origin+"/contacts",{headers:{cookie:ownerCookie},redirect:"manual"});
   assert.equal(protectedPage.status,200,"valid session should access the CRM page");
