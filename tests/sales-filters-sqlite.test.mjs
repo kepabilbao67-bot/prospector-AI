@@ -58,6 +58,24 @@ test("CRM tags filter by product, municipality, sector and size without crossing
       userId:owner.id,AND:[{tags:{contains:"product:fincas"}},{tags:{contains:"city:bilbao"}}]
     }});
     assert.equal(noCrossTenant.length,0);
+
+    const ownerUpdate = await prisma.contact.updateMany({
+      where:{id:ownerContact.id,userId:owner.id},
+      data:{tags:JSON.stringify(["custom:from-import","product:fincas","city:getxo","sector:administradores-de-fincas","size:micro","need:incidencias-comunidades"])}
+    });
+    assert.equal(ownerUpdate.count,1,"owner must be able to update their own classification");
+    const updatedOwnerContact = await prisma.contact.findFirst({where:{id:ownerContact.id,userId:owner.id}});
+    assert.ok(updatedOwnerContact?.tags.includes("product:fincas"));
+    assert.equal((await prisma.contact.findMany({where:{userId:owner.id,AND:[{tags:{contains:"product:fincas"}},{tags:{contains:"city:getxo"}}]}})).length,1);
+
+    const foreignUpdate = await prisma.contact.updateMany({
+      where:{id:foreignContact.id,userId:owner.id},
+      data:{tags:JSON.stringify(["product:general"])}
+    });
+    assert.equal(foreignUpdate.count,0,"owner must not update another user's contact");
+    const unchangedForeign = await prisma.contact.findFirst({where:{id:foreignContact.id,userId:other.id}});
+    assert.ok(unchangedForeign?.tags.includes("product:electric"));
+    assert.ok(!unchangedForeign?.tags.includes("product:general"));
   } finally {
     for (const userId of createdUsers) {
       await prisma.contact.deleteMany({where:{userId}});
