@@ -26,17 +26,19 @@ export default function QueuePage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [error,setError] = useState<string|null>(null);
   const [statusFilter, setStatusFilter] = useState("pending");
 
   async function loadQueue() {
-    setLoading(true);
+    setLoading(true);setError(null);
     try {
       const res = await fetch(`/api/queue?status=${statusFilter}`);
       const data = await res.json();
-      setTasks(data.tasks || []);
-      setCounts(data.counts || {});
-    } catch { setTasks([]); }
-    setLoading(false);
+      if(!res.ok)throw new Error(data?.error||`La cola no está disponible (HTTP ${res.status}).`);
+      if(!Array.isArray(data?.tasks))throw new Error("Respuesta de cola no válida.");
+      setTasks(data.tasks);setCounts(data.counts||{});
+    } catch (e) { setError(e instanceof Error?e.message:"No se pudo consultar la cola."); }
+    finally { setLoading(false); }
   }
 
   useEffect(() => { loadQueue(); }, [statusFilter]);
@@ -45,8 +47,10 @@ export default function QueuePage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-lg font-semibold text-gray-900">Cola de tareas</h1>
-        <p className="text-xs text-gray-500">Acciones programadas con delays humanizados</p>
+        <p className="text-xs text-gray-500">Vista de tareas · ejecución externa deshabilitada</p>
       </div>
+
+      {error&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Cola en modo seguro.</strong> {error} No se programan ni ejecutan mensajes, conexiones o acciones externas desde esta versión.</div>}
 
       {/* Status tabs */}
       <div className="grid grid-cols-5 gap-2">
@@ -93,10 +97,7 @@ export default function QueuePage() {
         </div>
       )}
 
-      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-        <p className="text-xs font-medium text-gray-700 mb-1">Delays humanizados</p>
-        <p className="text-[11px] text-gray-500">Las acciones se ejecutan con variación aleatoria (0.5x - 1.5x del tiempo programado) para simular comportamiento natural y evitar detección.</p>
-      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-semibold text-slate-800">Estado de seguridad</p><p className="mt-1 text-[11px] text-slate-500">La ejecución de tareas permanece deshabilitada hasta completar la integración autorizada de cada canal. Esta pantalla no afirma haber enviado mensajes ni realizado acciones.</p></div>
     </div>
   );
 }
