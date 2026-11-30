@@ -2,6 +2,8 @@ import {NextRequest,NextResponse} from "next/server";
 import prisma from "@/lib/prisma";
 import {SESSION_COOKIE,verifySession} from "@/lib/session";
 import {isSalesTargetId,productTag} from "@/lib/sales-targets";
+const FILTER_KEYS = ["city","sector","size","need"] as const;
+function filterTag(key:string,value:string){return key+":"+value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);}
 async function identity(request:NextRequest){return (await verifySession(request.cookies.get(SESSION_COOKIE)?.value))?.userId;}
 export async function GET(request:NextRequest){
  const userId=await identity(request);if(!userId)return NextResponse.json({error:"Unauthorized"},{status:401});
