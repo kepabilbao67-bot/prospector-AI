@@ -73,6 +73,8 @@ function salesFilterSummary(tags: string) {
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);
+  const [page,setPage] = useState(1);
+  const [totalPages,setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -99,18 +101,21 @@ export default function ContactsPage() {
       if (filters.network !== "all") params.set("network", filters.network);
       if (filters.status !== "all") params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
+      params.set("page",String(page));
       const res = await fetch(`/api/contacts?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || `No se pudo consultar el CRM (HTTP ${res.status}).`);
       if (!Array.isArray(data?.contacts)) throw new Error("La respuesta del CRM no tiene un formato válido.");
       setContacts(data.contacts);
       setTotal(typeof data.total === "number" ? data.total : data.contacts.length);
+      setTotalPages(typeof data.totalPages === "number" ? data.totalPages : 1);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "No se pudo cargar el CRM.");
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { loadContacts(); }, [filters]);
+  useEffect(() => { setPage(1); }, [filters]);
+  useEffect(() => { loadContacts(); }, [filters,page]);
 
   async function scoreContact(contact: Contact) {
     try {
@@ -300,6 +305,11 @@ export default function ContactsPage() {
           </div>
         </div>
       )}
+
+      {!loading&&!loadError&&total>0&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <p className="text-xs text-slate-600">Mostrando {(page-1)*50+1}–{Math.min(page*50,total)} de {total} contactos · Página {page} de {totalPages}</p>
+        <div className="flex gap-2"><button type="button" disabled={page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Anterior</button><button type="button" disabled={page>=totalPages} onClick={()=>setPage(value=>Math.min(totalPages,value+1))} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Siguiente</button></div>
+      </div>}
 
       {/* Contact Detail */}
       {selected && (
