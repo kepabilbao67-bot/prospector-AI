@@ -1,0 +1,30 @@
+name: Prospector sales filters
+
+on:
+  push:
+    branches:
+      - security/fail-closed-dashboard-20261031
+    paths:
+      - "src/lib/sales-targets.ts"
+      - "tests/sales-targets.test.mjs"
+      - ".github/workflows/sales-targets.yml"
+  pull_request:
+    paths:
+      - "src/lib/sales-targets.ts"
+      - "tests/sales-targets.test.mjs"
+      - ".github/workflows/sales-targets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sales-targets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test product catalog and Spanish filter normalization
+        run: node --experimental-strip-types --test tests/sales-targets.test.mjs
