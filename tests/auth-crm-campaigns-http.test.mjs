@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {setTimeout as delay} from "node:timers/promises";
+import {PrismaClient} from "@prisma/client";
+import {hash} from "bcryptjs";
+
+test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
+ assert.ok(process.env.DATABASE_URL?.startsWith("file:/tmp/"),"HTTP integration must use a temporary SQLite database");
+ assert.ok((process.env.AUTH_SECRET||"").length>=32,"CI must provide a test-only signing secret");
+ const prisma=new PrismaClient();
+ const suffix=String(Date.now());
+ const users=[];
+ const port=31487;
+ const origin=`http://127.0.0.1:${port}`;
+ let server;
+ try{
+  const password="Only-Test-Pass-42!";
+  const passwordHash=await hash(password,4);
+  const owner=await prisma.user.create({data:{email:`owner-${suffix}@example.test`,name:"Owner HTTP test",password:passwordHash}});
+  users.push(owner.id);
+  const other=await prisma.user.create({data:{email:`other-${suffix}@example.test`,name:"Other HTTP test",password:passwordHash}});
+  users.push(other.id);
+
+  server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-p",String(port)],{
+   env:{...process.env,NODE_ENV:"production",PORT:String(port)},stdio:"ignore",windowsHide:true
+  });
+  let ready=false;
+  for(let i=0;i<100;i++){
+   if(server.exitCode!==null)throw new Error("Next.js server exited before readiness");
+   try{const response=await fetch(origin+"/login",{redirect:"manual"});if(response.status===200){ready=true;break;}}catch{}
+   await delay(250);
+  }
+  assert.ok(ready,"Next.js production server did not become ready");
+
+  const anonymousApi=await fetch(origin+"/api/contacts",{redirect:"manual"});
+  assert.equal(anonymousApi.status,401,"anonymous CRM API must return 401");
+  const anonymousPage=await fetch(origin+"/contacts",{redirect:"manual"});
+  assert.equal(anonymousPage.status,307,"anonymous CRM page must redirect");
+  assert.equal(new URL(anonymousPage.headers.get("location"),origin).pathname,"/login");
+
+  async function login(email){
+   const response=await fetch(origin+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password}),redirect:"manual"});
+   assert.equal(response.status,200,"valid user credentials should log in");
+   const body=await response.json();assert.equal(body.ok,true);
+   const setCookie=(response.headers.getSetCookie?.()||[response.headers.get("set-cookie")||""]).join("; ");
+   assert.match(setCookie,/prospector_session=/);
+   assert.match(setCookie,/HttpOnly/i);
+   assert.match(setCookie,/SameSite=Lax/i);
+   const cookie=setCookie.split(";")[0];
+   assert.ok(cookie.startsWith("prospector_session="));
+   return cookie;
+  }
+  const ownerCookie=await login(owner.email);
+  const otherCookie=await login(other.email);
+
+  const protectedPage=await fetch(origin+"/contacts",{headers:{cookie:ownerCookie},redirect:"manual"});
+  assert.equal(protectedPage.status,200,"valid session should access the CRM page");
+
+  const newContact=await fetch(origin+"/api/contacts",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   firstName:"Instalaciones Norte",company:"Instalaciones Norte",email:`sales-${suffix}@example.test`,network:"other",
+   salesProduct:"electric",salesFilters:{city:"Bilbao",sector:"Instalaciones eléctricas",size:"small",need:"Presupuestos y albaranes"}
+  })});
+  assert.equal(newContact.status,201,"owner should create a classified contact");
+  const contact=await newContact.json();assert.ok(contact.id);
+  assert.match(contact.tags,/product:electric/);
+  assert.match(contact.tags,/city:bilbao/);
+
+  const duplicate=await fetch(origin+"/api/contacts",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   firstName:"Instalaciones Norte",company:"Instalaciones Norte",email:`sales-${suffix}@example.test`,network:"other",salesProduct:"electric"
+  })});
+  assert.equal(duplicate.status,409,"same email in the same project should be rejected as duplicate");
+
+  const secondProduct=await fetch(origin+"/api/contacts",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   firstName:"Instalaciones Norte",company:"Instalaciones Norte",email:`sales-${suffix}@example.test`,network:"other",salesProduct:"fincas"
+  })});
+  assert.equal(secondProduct.status,201,"same email may be a separate opportunity for another project");
+
+  const ownerRead=await fetch(origin+"/api/contacts?product=electric&city=bilbao&sector=instalaciones-electricas&size=small&need=presupuestos-y-albaranes",{headers:{cookie:ownerCookie}});
+  assert.equal(ownerRead.status,200);
+  const ownerData=await ownerRead.json();assert.equal(ownerData.contacts.length,1);assert.equal(ownerData.contacts[0].id,contact.id);
+
+  const foreignRead=await fetch(origin+"/api/contacts",{headers:{cookie:otherCookie}});
+  assert.equal(foreignRead.status,200);
+  assert.equal((await foreignRead.json()).contacts.length,0,"other user must not see owner's contacts");
+
+  const foreignUpdate=await fetch(origin+"/api/contacts",{method:"PATCH",headers:{cookie:otherCookie,"Content-Type":"application/json"},body:JSON.stringify({id:contact.id,status:"qualified",notes:"No autorizado"})});
+  assert.equal(foreignUpdate.status,404,"other user must not update owner's contact");
+  const ownerUpdate=await fetch(origin+"/api/contacts",{method:"PATCH",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   id:contact.id,status:"qualified",notes:"Preparar demostración",salesProduct:"fincas",salesFilters:{city:"Getxo",sector:"Administradores de fincas",size:"micro",need:"Incidencias y comunidades"}
+  })});
+  assert.equal(ownerUpdate.status,200);
+  const updated=await ownerUpdate.json();assert.equal(updated.status,"qualified");assert.match(updated.tags,/product:fincas/);
+
+  const campaignResponse=await fetch(origin+"/api/campaigns",{method:"POST",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({
+   name:"Borrador HTTP test",description:"No enviar",network:"email",contactId:contact.id,
+   settings:{salesProduct:"fincas"},steps:[{type:"message",network:"email",delayHours:24,config:{draft:true}}]
+  })});
+  assert.equal(campaignResponse.status,201);
+  const campaign=await campaignResponse.json();assert.ok(campaign.id);assert.equal(campaign.status,"draft");
+  assert.equal(campaign.steps.length,1);assert.equal(campaign.campaignContacts.length,1);
+
+  const ownerCampaigns=await fetch(origin+"/api/campaigns",{headers:{cookie:ownerCookie}});
+  assert.equal(ownerCampaigns.status,200);assert.equal((await ownerCampaigns.json()).campaigns.length,1);
+  const otherCampaigns=await fetch(origin+"/api/campaigns",{headers:{cookie:otherCookie}});
+  assert.equal(otherCampaigns.status,200);assert.equal((await otherCampaigns.json()).campaigns.length,0);
+  const foreignCampaign=await fetch(origin+`/api/campaigns/${campaign.id}`,{headers:{cookie:otherCookie}});
+  assert.equal(foreignCampaign.status,404);
+  const activation=await fetch(origin+`/api/campaigns/${campaign.id}`,{method:"PUT",headers:{cookie:ownerCookie,"Content-Type":"application/json"},body:JSON.stringify({status:"active"})});
+  assert.equal(activation.status,409,"campaign activation remains disabled");
+
+  const logout=await fetch(origin+"/api/auth/logout",{method:"POST",headers:{cookie:ownerCookie}});
+  assert.equal(logout.status,200);
+  const afterLogout=await fetch(origin+"/api/contacts",{headers:{cookie:ownerCookie}});
+  assert.equal(afterLogout.status,401,"logout must revoke browser access by clearing the cookie");
+
+  console.log("PASS: anonymous block, HttpOnly login, owner-scoped CRM create/read/update, product filters, duplicate handling, campaign draft linking and tenant isolation, activation block, logout");
+ }finally{
+  if(server){server.kill();await Promise.race([new Promise(resolve=>server.once("exit",resolve)),delay(2000)]);}
+  for(const userId of users){
+   await prisma.contact.deleteMany({where:{userId}});
+   await prisma.campaign.deleteMany({where:{userId}});
+   await prisma.user.delete({where:{id:userId}}).catch(()=>{});
+  }
+  await prisma.$disconnect();
+ }
+});
