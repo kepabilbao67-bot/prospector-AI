@@ -1,22 +1,34 @@
 export const SALES_TARGETS = [
- {id:"general",name:"Todas las soluciones Kepa 360",sector:"empresas",need:"digitalización automatización CRM",offer:"Diagnóstico de digitalización y automatización"},
- {id:"electric",name:"Electricista 360",sector:"instaladores eléctricos",need:"partes de trabajo albaranes presupuestos",offer:"Presupuestos, partes, albaranes y seguimiento"},
- {id:"reformas",name:"Reformas 360",sector:"empresas de reformas",need:"presupuestos obras clientes",offer:"Control de obras y presupuestos"},
- {id:"fincas",name:"Fincas 360",sector:"administradores de fincas",need:"incidencias comunidades propietarios",offer:"Gestión de incidencias y comunidades"},
- {id:"llamadas",name:"Llamadas 360 / Voz 360",sector:"empresas de servicios",need:"atención telefónica citas clientes",offer:"Atención y seguimiento de llamadas"},
- {id:"autonomo",name:"Autónomo 360",sector:"autónomos",need:"facturas clientes documentos",offer:"Gestión administrativa para autónomos"},
- {id:"documentos",name:"Documentos / Albaranes 360",sector:"pymes",need:"documentos albaranes firmas",offer:"Digitalización de documentos y albaranes"},
- {id:"publicidad",name:"Publicidad / Prospector IA 360",sector:"empresas B2B",need:"captación comercial CRM campañas",offer:"Captación de clientes y campañas"},
- {id:"viral",name:"Viral Studio 360",sector:"agencias comercios marketing",need:"videos redes sociales anuncios",offer:"Contenido audiovisual y anuncios"},
- {id:"seguros",name:"Seguros (servicio tecnológico por definir)",sector:"corredurías y mediadores de seguros",need:"clientes renovaciones siniestros gestión",offer:"Software y automatización para mediadores; no intermediación ni venta de pólizas"},
- {id:"personalizado",name:"Proyecto a medida",sector:"empresas",need:"software a medida automatización",offer:"Aplicación a medida"}
+ {id:"general",name:"Todas las soluciones Kepa 360",sector:"pymes y empresas",need:"digitalización automatización CRM",offer:"Diagnóstico de digitalización y automatización",state:"Catálogo general; concretar necesidad"},
+ {id:"electric",name:"Electricista 360",sector:"instaladores eléctricos y empresas de mantenimiento",need:"partes de trabajo albaranes presupuestos mediciones",offer:"Gestión de presupuestos, partes, albaranes y seguimiento",state:"Producto existente; validar demo y alcance"},
+ {id:"reformas",name:"Reformas 360",sector:"empresas de reformas construcción y mantenimiento",need:"presupuestos obras clientes mediciones",offer:"Control de obras, mediciones, presupuestos y clientes",state:"Proyecto; validar demo y alcance"},
+ {id:"fincas",name:"Administrador de Fincas 360",sector:"administradores de fincas comunidades de propietarios",need:"incidencias comunidades propietarios proveedores",offer:"Gestión de comunidades, incidencias y proveedores",state:"Proyecto; validar demo y alcance"},
+ {id:"llamadas",name:"Llamadas 360 / Voz 360",sector:"empresas de servicios atención al cliente clínicas talleres",need:"atención telefónica citas llamadas seguimiento",offer:"Atención y seguimiento de llamadas con voz IA",state:"Integraciones por validar según canal"},
+ {id:"autonomo",name:"Autónomo 360",sector:"autónomos profesionales y microempresas",need:"facturas clientes gastos documentos presupuestos",offer:"Gestión administrativa, clientes y documentación",state:"Producto comercial separado de Kepa Autónomo personal"},
+ {id:"documentos",name:"Documentos 360",sector:"pymes gestorías instaladores constructoras",need:"documentos archivos firmas formularios",offer:"Digitalización y gestión documental",state:"Proyecto; validar demo y alcance"},
+ {id:"albaranes",name:"Albaranes 360",sector:"distribuidores almacenes instaladores y empresas de servicios",need:"albaranes entregas firmas materiales",offer:"Creación, firma y seguimiento de albaranes",state:"Proyecto; validar demo y alcance"},
+ {id:"publicidad",name:"Campaña Publicidad 360",sector:"pymes comercios agencias empresas B2B",need:"publicidad campañas anuncios contenido leads",offer:"Planificación y gestión de campañas publicitarias",state:"Proyecto; publicaciones y envíos siempre con aprobación"},
+ {id:"prospector",name:"Prospector IA 360",sector:"empresas B2B comercios proveedores profesionales",need:"captación comercial leads CRM seguimiento",offer:"Prospección, clasificación y seguimiento de oportunidades",state:"En desarrollo; validar integraciones y alcance"},
+ {id:"viral",name:"Viral Studio 360",sector:"comercios agencias marcas y creadores",need:"videos redes sociales anuncios contenido multimedia",offer:"Creación y preparación de contenidos audiovisuales",state:"Proyecto; validar formatos y demo"},
+ {id:"seguros",name:"Tecnología 360 para seguros",sector:"corredurías mediadores y agencias de seguros",need:"clientes renovaciones expedientes siniestros seguimiento",offer:"Software y automatización para mediadores; no intermediación ni venta de pólizas",state:"Oportunidad por definir; revisar requisitos sectoriales antes de ofrecer"},
+ {id:"agenda",name:"Agenda Empresarial 360",sector:"autónomos clínicas talleres empresas de servicios",need:"citas agenda calendario recordatorios clientes",offer:"Agenda, calendario y recordatorios de negocio",state:"Proyecto; validar integraciones externas"},
+ {id:"hosteleria",name:"Nival 360 Hostelería",sector:"bares restaurantes hoteles y grupos hosteleros",need:"reservas mesas pedidos almacén escandallos APPCC",offer:"Gestión operativa de hostelería, sala, almacén y control",state:"QA existente; validar recorrido comercial"},
+ {id:"centro-ia",name:"Centro IA 360",sector:"pymes departamentos de operaciones y atención",need:"asistente IA documentos conocimiento automatización",offer:"Asistente de IA y herramientas internas de trabajo",state:"Proyecto; validar modelos, datos y costes"},
+ {id:"robot",name:"Robot 360 / Automatización",sector:"pymes operaciones ventas y administración",need:"automatización procesos tareas flujos informes",offer:"Automatización de tareas y flujos supervisados",state:"Proyecto; definir límites y aprobaciones"},
+ {id:"boveda",name:"Contraseñas / Bóveda 360",sector:"pymes equipos técnicos y profesionales",need:"accesos credenciales autenticación seguridad",offer:"Gestión de accesos y autenticación; sujeto a auditoría de seguridad",state:"QA de seguridad; no prometer certificaciones"},
+ {id:"metales",name:"Metales Preciosos 360",sector:"joyerías compraventas talleres y comercio especializado",need:"inventario metales precios cotizaciones trazabilidad",offer:"Herramientas de consulta y gestión para el sector de metales preciosos",state:"Proyecto; validar datos y fuentes"},
+ {id:"quant",name:"Kepa Quant Lab 360",sector:"usuarios profesionales de análisis cuantitativo",need:"backtesting análisis riesgo simulación estrategias",offer:"Herramienta de análisis y simulación; no asesoramiento financiero ni ejecución real",state:"Solo simulación hasta acreditar controles y permisos"},
+ {id:"poker",name:"Póker 360",sector:"usuarios de formación y simulación de póker",need:"poker entrenamiento manos estadísticas simulador",offer:"Simulador y entrenamiento con fichas ficticias",state:"Solo práctica; sin apuestas ni cuentas reales"},
+ {id:"diamonds",name:"Diamonds / Diamond 360",sector:"usuarios de juegos casuales",need:"juegos entretenimiento partidas progreso",offer:"Juego y experiencia interactiva",state:"Versión jugable pendiente de acreditación"},
+ {id:"english",name:"Inglés 360",sector:"formación academias autónomos y empresas",need:"inglés formación informática vocabulario lecciones",offer:"Lecciones de inglés práctico para trabajo e informática",state:"Primera lección pendiente de acreditación completa"},
+ {id:"orbit",name:"Orbit Color",sector:"editoriales autores ilustradores y creadores",need:"libros maquetación portada páginas exportación",offer:"Preparación y maquetación de libros ilustrados",state:"Flujo de exportación pendiente de acreditación completa"},
+ {id:"personalizado",name:"Proyecto a medida",sector:"empresas de cualquier sector",need:"software a medida automatización integraciones",offer:"Análisis y desarrollo de una solución adaptada",state:"Requiere diagnóstico, alcance y presupuesto"}
 ] as const;
 export type SalesTargetId = typeof SALES_TARGETS[number]["id"];
 export function isSalesTargetId(value:unknown):value is SalesTargetId {
  return typeof value==="string" && SALES_TARGETS.some(item=>item.id===value);
 }
 export function productTag(value:SalesTargetId):string { return "product:"+value; }
-
 const combiningMarks = new RegExp("[" + String.fromCharCode(0x0300) + "-" + String.fromCharCode(0x036f) + "]", "g");
 export function salesFilterTag(key:string,value:string):string {
  return key+":"+value.trim().toLowerCase().normalize("NFD").replace(combiningMarks,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);
