@@ -31,6 +31,8 @@ on:
       - "src/app/api/campaigns/route.ts"
       - "src/app/(dashboard)/campaigns/page.tsx"
       - "src/app/(dashboard)/contacts/page.tsx"
+      - "src/app/(dashboard)/revenue/page.tsx"
+      - "src/app/(dashboard)/pipeline/page.tsx"
       - "src/app/(dashboard)/find-clients/page.tsx"
       - "src/app/(dashboard)/menu/page.tsx"
       - "src/components/ui/sidebar.tsx"
