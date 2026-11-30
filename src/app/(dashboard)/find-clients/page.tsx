@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from "react";
 import Link from "next/link";
 import {SALES_TARGETS} from "@/lib/sales-targets";
-const cities=["Bilbao","Barakaldo","Getxo","Durango","Portugalete","Santurtzi","Basauri","Galdakao","Leioa","Sestao","Erandio","Balmaseda","Bizkaia"];
+const cities=["Bilbao","Barakaldo","Getxo","Durango","Portugalete","Santurtzi","Basauri","Galdakao","Leioa","Sestao","Erandio","Balmaseda","Mungia","Gernika-Lumo","Bermeo","Amorebieta-Etxano","Bizkaia","Álava","Gipuzkoa","Cantabria","La Rioja","Navarra","Madrid","Toda España"];
 export default function FindClientsPage(){
  const [target,setTarget]=useState("general"),[sector,setSector]=useState("empresas"),[city,setCity]=useState("Bilbao"),[size,setSize]=useState("any"),[need,setNeed]=useState("digitalización automatización CRM"),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const selected=SALES_TARGETS.find(t=>t.id===target)||SALES_TARGETS[0];
@@ -24,7 +24,7 @@ export default function FindClientsPage(){
    <div className="flex justify-end"><button type="button" onClick={()=>{setTarget("general");setSector("pymes y empresas");setCity("Bilbao");setSize("any");setNeed("digitalización automatización CRM");}} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Restablecer búsqueda</button></div>
    <div className="grid gap-4 md:grid-cols-2">
     <label className="text-sm font-semibold">Producto o proyecto<select value={target} onChange={e=>choose(e.target.value)} className="mt-2 w-full rounded-lg border p-3">{SALES_TARGETS.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-    <label className="text-sm font-semibold">Localidad<select value={city} onChange={e=>setCity(e.target.value)} className="mt-2 w-full rounded-lg border p-3">{cities.map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="text-sm font-semibold">Localidad / provincia<input list="prospector-locations" value={city} onChange={e=>setCity(e.target.value)} placeholder="Escribe cualquier municipio o provincia" className="mt-2 w-full rounded-lg border p-3"/><datalist id="prospector-locations">{cities.map(x=><option key={x} value={x}/>)}</datalist></label>
     <label className="text-sm font-semibold">Sector / actividad<input value={sector} onChange={e=>setSector(e.target.value)} className="mt-2 w-full rounded-lg border p-3"/></label>
     <label className="text-sm font-semibold">Tamaño objetivo<select value={size} onChange={e=>setSize(e.target.value)} className="mt-2 w-full rounded-lg border p-3"><option value="any">Cualquier tamaño</option><option value="solo">Autónomo / 1 persona</option><option value="micro">Microempresa · 2–9 empleados</option><option value="small">Pequeña · 10–49 empleados</option><option value="medium">Mediana · 50–249 empleados</option><option value="large">Grande · 250 o más empleados</option></select></label>
    </div>
