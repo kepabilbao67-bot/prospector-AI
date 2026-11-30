@@ -33,3 +33,26 @@ const combiningMarks = new RegExp("[" + String.fromCharCode(0x0300) + "-" + Stri
 export function salesFilterTag(key:string,value:string):string {
  return key+":"+value.trim().toLowerCase().normalize("NFD").replace(combiningMarks,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64);
 }
+
+const SALES_FILTER_KEYS = ["city","sector","size","need"] as const;
+export function mergeSalesTags(existingTags:unknown,changes:{salesProduct?:unknown;salesFilters?:unknown}):string[] {
+ let tags=Array.isArray(existingTags)?existingTags.filter((tag):tag is string=>typeof tag==="string").slice(0,100):[];
+ if(Object.prototype.hasOwnProperty.call(changes,"salesProduct")){
+  const value=changes.salesProduct;
+  if(value!==null&&value!==""&&!isSalesTargetId(value))throw new Error("Proyecto comercial no válido");
+  tags=tags.filter(tag=>!tag.startsWith("product:"));
+  if(value!==null&&value!=="")tags.push(productTag(value));
+ }
+ if(Object.prototype.hasOwnProperty.call(changes,"salesFilters")){
+  const filters=changes.salesFilters;
+  if(filters!==null&&(!filters||typeof filters!=="object"||Array.isArray(filters)))throw new Error("Filtros comerciales no válidos");
+  tags=tags.filter(tag=>!SALES_FILTER_KEYS.some(key=>tag.startsWith(key+":")));
+  const values=(filters||{}) as Record<string,unknown>;
+  for(const key of SALES_FILTER_KEYS){
+   const value=values[key];
+   if(value!==undefined&&value!==null&&typeof value!=="string")throw new Error("Filtro comercial no válido: "+key);
+   if(typeof value==="string"&&value.trim())tags.push(salesFilterTag(key,value));
+  }
+ }
+ return [...new Set(tags)];
+}
