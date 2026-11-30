@@ -12,7 +12,7 @@ test("CRM tags filter by product, municipality, sector and size without crossing
     const other = await prisma.user.create({data:{email:"other-sales-filter@example.test",name:"Other test",password:"$2-test-hash"}});
     createdUsers.push(other.id);
 
-    await prisma.contact.create({data:{
+    const ownerContact = await prisma.contact.create({data:{
       userId:owner.id,firstName:"Instalaciones",lastName:"Norte",company:"Instalaciones Norte",
       email:"ventas@instalaciones-norte.example.test",jobTitle:"Gerencia",network:"other",status:"new",
       tags:JSON.stringify(["product:electric","city:bilbao","sector:instalaciones-electricas","size:small","need:presupuestos-albaranes"])
@@ -22,7 +22,7 @@ test("CRM tags filter by product, municipality, sector and size without crossing
       email:"contacto@fincas-getxo.example.test",jobTitle:"Administrador",network:"other",status:"new",
       tags:JSON.stringify(["product:fincas","city:getxo","sector:administradores-de-fincas","size:micro","need:incidencias-comunidades"])
     }});
-    await prisma.contact.create({data:{
+    const foreignContact = await prisma.contact.create({data:{
       userId:other.id,firstName:"Instalaciones",lastName:"Bilbao",company:"Instalaciones Bilbao",
       email:"otro@example.test",jobTitle:"Gerencia",network:"other",status:"new",
       tags:JSON.stringify(["product:electric","city:bilbao","sector:instalaciones-electricas","size:small","need:presupuestos-albaranes"])
