@@ -37,14 +37,28 @@ export async function POST(request:NextRequest){
  const text=(key:string)=>typeof p[key]==="string"?(p[key] as string).slice(0,500):null;
  const salesProduct=p.salesProduct===undefined||p.salesProduct===null?null:p.salesProduct;
  if(salesProduct!==null&&!isSalesTargetId(salesProduct))return NextResponse.json({error:"Proyecto comercial no válido"},{status:400});
+ const validSalesProduct = salesProduct && isSalesTargetId(salesProduct) ? salesProduct : null;
+ const email=text("email")?.trim().toLowerCase()||null;
+ const profileUrl=text("profileUrl")?.trim()||null;
  let tags:string[];
  try { tags=mergeSalesTags(Array.isArray(p.tags)?p.tags:[],{salesProduct,salesFilters:p.salesFilters&&typeof p.salesFilters==="object"&&!Array.isArray(p.salesFilters)?p.salesFilters:{}}); }
  catch(error){ return NextResponse.json({error:error instanceof Error?error.message:"Clasificación no válida"},{status:400}); }
  try{
+  const identityFilters = [
+   ...(email ? [{email}] : []),
+   ...(profileUrl ? [{profileUrl}] : [])
+  ];
+  if(identityFilters.length){
+   const duplicate=await prisma.contact.findFirst({
+    where:{userId,...(validSalesProduct?{tags:{contains:productTag(validSalesProduct)}}:{}),OR:identityFilters},
+    select:{id:true,firstName:true,lastName:true,company:true}
+   });
+   if(duplicate)return NextResponse.json({error:"Este correo o perfil ya está guardado para esta herramienta.",duplicate:{id:duplicate.id,name:duplicate.company||[duplicate.firstName,duplicate.lastName].filter(Boolean).join(" ")}},{status:409});
+  }
   const contact=await prisma.contact.create({data:{
-   userId,firstName:p.firstName.trim(),lastName:text("lastName"),email:text("email"),
+   userId,firstName:p.firstName.trim(),lastName:text("lastName"),email,
    company:text("company"),jobTitle:text("jobTitle"),network:text("network")||"other",
-   phone:text("phone"),notes:text("notes"),profileUrl:text("profileUrl"),tags:JSON.stringify(tags),status:"new",score:0,
+   phone:text("phone"),notes:text("notes"),profileUrl, tags:JSON.stringify(tags),status:"new",score:0,
   }});
   return NextResponse.json(contact,{status:201});
  }catch{return NextResponse.json({error:"No se pudo guardar el contacto"},{status:503});}
