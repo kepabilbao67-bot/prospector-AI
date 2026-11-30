@@ -35,6 +35,21 @@ function salesProductLabel(tags: string) {
   } catch { return "Proyecto sin clasificar"; }
 }
 
+function salesFilterSummary(tags: string) {
+  try {
+    const values: unknown = JSON.parse(tags);
+    if (!Array.isArray(values)) return "";
+    const keys = ["city","sector","size","need"];
+    const labels: Record<string,string> = {city:"Zona",sector:"Sector",size:"Tamaño",need:"Necesidad"};
+    return values.filter((tag):tag is string=>typeof tag==="string").flatMap(tag=>{
+      const key=keys.find(k=>tag.startsWith(k+":"));
+      if(!key)return [];
+      const value=tag.slice(key.length+1).replace(/-/g," ");
+      return [labels[key]+": "+value];
+    }).join(" · ");
+  } catch { return ""; }
+}
+
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);
@@ -211,6 +226,8 @@ export default function ContactsPage() {
                 <div>
                   <p className="font-medium text-gray-900">{selected.firstName} {selected.lastName}</p>
                   <p className="text-xs text-gray-500">{selected.jobTitle} · {selected.company}</p>
+                  <p className="mt-1 text-[11px] font-semibold text-indigo-600">{salesProductLabel(selected.tags)}</p>
+                  <p className="mt-1 text-[10px] text-gray-500">{salesFilterSummary(selected.tags)}</p>
                 </div>
               </div>
               <button onClick={() => { setSelected(null); setAiScore(null); }} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
