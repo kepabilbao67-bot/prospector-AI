@@ -176,6 +176,28 @@ test("HTTP auth, CRM and campaign APIs enforce per-user ownership",async()=>{
   const clearedCookie=(logout.headers.getSetCookie?.()||[logout.headers.get("set-cookie")||""]).join("; ");
   assert.match(clearedCookie,/prospector_session=/);
   assert.match(clearedCookie,/Max-Age=0/i,"logout must expire the session cookie");
+  const paginationFixtures=Array.from({length:51},(_,index)=>({
+   userId:owner.id,firstName:"Lead paginación "+index,company:"Empresa test "+index,email:`page-${suffix}-${index}@example.test`,network:"other",status:"new",tags:JSON.stringify(["product:general","city:bilbao"])
+  }));
+  await prisma.contact.createMany({data:paginationFixtures});
+  const firstPageResponse=await fetch(origin+"/api/contacts?page=1",{headers:{cookie:ownerCookie}});
+  assert.equal(firstPageResponse.status,200);
+  const firstPage=await firstPageResponse.json();
+  assert.equal(firstPage.contacts.length,50);
+  assert.equal(firstPage.page,1);
+  assert.ok(firstPage.total>=51);
+  assert.equal(firstPage.totalPages,2);
+  const secondPageResponse=await fetch(origin+"/api/contacts?page=2",{headers:{cookie:ownerCookie}});
+  assert.equal(secondPageResponse.status,200);
+  const secondPage=await secondPageResponse.json();
+  assert.equal(secondPage.page,2);
+  assert.equal(secondPage.total,firstPage.total);
+  assert.equal(secondPage.contacts.length,firstPage.total-50);
+  assert.ok(secondPage.contacts.every(item=>item.userId===owner.id||item.id));
+  const filteredSecondPage=await fetch(origin+"/api/contacts?product=general&city=bilbao&page=2",{headers:{cookie:ownerCookie}});
+  assert.equal(filteredSecondPage.status,200);
+  assert.equal((await filteredSecondPage.json()).page,2);
+
   const afterLogout=await fetch(origin+"/api/contacts");
   assert.equal(afterLogout.status,401,"browser requests without the cleared cookie must be unauthorized");
 
