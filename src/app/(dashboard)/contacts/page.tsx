@@ -39,6 +39,8 @@ export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [filters, setFilters] = useState({ network: "all", status: "all", search: "", product: "all", city: "all", sector: "", size: "all", need: "" });
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
@@ -46,22 +48,26 @@ export default function ContactsPage() {
 
   async function loadContacts() {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (filters.product !== "all") params.set("product", filters.product);
       if (filters.city !== "all") params.set("city", salesFilterTag("city", filters.city).slice(5));
-      if (filters.sector.trim()) params.set("sector", filters.sector.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+      if (filters.sector.trim()) params.set("sector", salesFilterTag("sector", filters.sector).slice(7));
       if (filters.size !== "all") params.set("size", filters.size);
-      if (filters.need.trim()) params.set("need", filters.need.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+      if (filters.need.trim()) params.set("need", salesFilterTag("need", filters.need).slice(5));
       if (filters.network !== "all") params.set("network", filters.network);
       if (filters.status !== "all") params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
       const res = await fetch(`/api/contacts?${params.toString()}`);
       const data = await res.json();
-      setContacts(data.contacts || []);
-      setTotal(data.total || 0);
-    } catch { setContacts([]); }
-    setLoading(false);
+      if (!res.ok) throw new Error(data?.error || `No se pudo consultar el CRM (HTTP ${res.status}).`);
+      if (!Array.isArray(data?.contacts)) throw new Error("La respuesta del CRM no tiene un formato válido.");
+      setContacts(data.contacts);
+      setTotal(typeof data.total === "number" ? data.total : data.contacts.length);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "No se pudo cargar el CRM.");
+    } finally { setLoading(false); }
   }
 
   useEffect(() => { loadContacts(); }, [filters]);
@@ -77,14 +83,19 @@ export default function ContactsPage() {
   }
 
   async function addContact(formData: FormData) {
-    const response = await fetch("/api/contacts", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct") }),
-    });
-    const result = await response.json();
-    if (!response.ok || !result?.id) { window.alert(result?.error || "No se pudo confirmar el guardado. Conserva los datos y vuelve a intentarlo."); return; }
-    setShowAdd(false);
-    await loadContacts();
+    setFormError(null);
+    try {
+      const response = await fetch("/api/contacts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName: formData.get("firstName"), lastName: formData.get("lastName"), email: formData.get("email"), company: formData.get("company"), jobTitle: formData.get("jobTitle"), network: formData.get("network"), profileUrl: formData.get("profileUrl"), salesProduct: formData.get("salesProduct") }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result?.id) throw new Error(result?.error || "No se pudo confirmar el guardado.");
+      setShowAdd(false);
+      await loadContacts();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "No se pudo guardar. Conserva los datos y vuelve a intentarlo.");
+    }
   }
 
   return (
@@ -94,7 +105,7 @@ export default function ContactsPage() {
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">CRM · Contactos</h1><p className="mt-1 text-sm text-indigo-600">Central de prospección y oportunidades comerciales</p>
           <p className="text-sm text-slate-500">{total} registros</p>
         </div>
-        <button onClick={() => setShowAdd(true)} className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-100 transition hover:from-indigo-700 hover:to-violet-700">
+        <button onClick={() => { setFormError(null); setShowAdd(true); }} className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-100 transition hover:from-indigo-700 hover:to-violet-700">
           Añadir contacto
         </button>
       </div>
@@ -123,6 +134,7 @@ export default function ContactsPage() {
       </div>
 
       {/* Table */}
+      {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">No se han podido consultar los contactos: {loadError}. No se muestran como si no existieran.</div>}
       {loading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" /></div>
       ) : contacts.length === 0 ? (
@@ -252,7 +264,8 @@ export default function ContactsPage() {
               <h2 className="text-sm font-semibold text-gray-900">Nuevo contacto</h2>
               <button onClick={() => setShowAdd(false)} className="text-gray-400 text-xl">×</button>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); addContact(new FormData(e.currentTarget)); }} className="space-y-3">
+            <form onSubmit={(e) => { e.preventDefault(); void addContact(new FormData(e.currentTarget)); }} className="space-y-3">
+              {formError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{formError}</p>}
               <div className="grid grid-cols-2 gap-2">
                 <input name="firstName" required placeholder="Nombre" className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900" />
                 <input name="lastName" placeholder="Apellido" className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-gray-900" />
