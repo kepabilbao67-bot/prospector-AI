@@ -20,7 +20,7 @@ test("CRM tags filter by product, municipality, sector and size without crossing
     await prisma.contact.create({data:{
       userId:owner.id,firstName:"Administración",lastName:"Getxo",company:"Fincas Getxo",
       email:"contacto@fincas-getxo.example.test",jobTitle:"Administrador",network:"other",status:"new",
-      tags:JSON.stringify(["product:fincas","city:getxo","sector:administradores-de-fincas","size:micro","need:incidencias-comunidades"])
+      tags:JSON.stringify(["product:fincas","city:barakaldo","sector:administradores-de-fincas","size:micro","need:incidencias-comunidades"])
     }});
     const foreignContact = await prisma.contact.create({data:{
       userId:other.id,firstName:"Instalaciones",lastName:"Bilbao",company:"Instalaciones Bilbao",
@@ -66,7 +66,7 @@ test("CRM tags filter by product, municipality, sector and size without crossing
     assert.equal(ownerUpdate.count,1,"owner must be able to update their own classification");
     const updatedOwnerContact = await prisma.contact.findFirst({where:{id:ownerContact.id,userId:owner.id}});
     assert.ok(updatedOwnerContact?.tags.includes("product:fincas"));
-    assert.equal((await prisma.contact.findMany({where:{userId:owner.id,AND:[{tags:{contains:"product:fincas"}},{tags:{contains:"city:getxo"}}]}})).length,1);
+    assert.equal((await prisma.contact.findMany({where:{userId:owner.id,AND:[{tags:{contains:"product:fincas"}},{tags:{contains:"city:barakaldo"}}]}})).length,1);
 
     const foreignUpdate = await prisma.contact.updateMany({
       where:{id:foreignContact.id,userId:owner.id},
