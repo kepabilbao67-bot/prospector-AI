@@ -1,9 +1,9 @@
 import { NextRequest,NextResponse } from "next/server";
 import { compare } from "bcryptjs";
 import prisma from "@/lib/prisma";
-import {createSession,SESSION_COOKIE,SESSION_MAX_AGE} from "@/lib/session";
+import {createSession,SESSION_COOKIE,SESSION_MAX_AGE,hasSessionSecret} from "@/lib/session";
 export async function POST(request:NextRequest){
- if(!process.env.AUTH_SECRET||process.env.AUTH_SECRET.length<32)return NextResponse.json({error:"Autenticación no configurada"},{status:503});
+ if(!hasSessionSecret())return NextResponse.json({error:"Autenticación no configurada"},{status:503});
  let input:unknown;
  try{input=await request.json();}catch{return NextResponse.json({error:"Solicitud inválida"},{status:400});}
  if(!input||typeof input!=="object")return NextResponse.json({error:"Solicitud inválida"},{status:400});
