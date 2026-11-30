@@ -76,6 +76,25 @@ test("CRM tags filter by product, municipality, sector and size without crossing
     const unchangedForeign = await prisma.contact.findFirst({where:{id:foreignContact.id,userId:other.id}});
     assert.ok(unchangedForeign?.tags.includes("product:electric"));
     assert.ok(!unchangedForeign?.tags.includes("product:general"));
+
+    const ownerCampaign = await prisma.campaign.create({data:{
+      userId:owner.id,name:"Borrador Electricista",description:"Test aislado",network:"email",status:"draft",
+      settings:JSON.stringify({salesProduct:"electric"}),stats:JSON.stringify({sent:0,replied:0,converted:0}),
+      campaignContacts:{create:[{contactId:ownerContact.id,status:"pending"}]},
+      steps:{create:[{order:0,type:"message",network:"email",delayHours:24,config:JSON.stringify({draft:true})}]}
+    }});
+    const foreignCampaign = await prisma.campaign.create({data:{
+      userId:other.id,name:"Borrador ajeno",network:"email",status:"draft",
+      settings:JSON.stringify({salesProduct:"fincas"}),stats:"{}"
+    }});
+    const ownerCampaigns = await prisma.campaign.findMany({where:{userId:owner.id},include:{steps:true,campaignContacts:true}});
+    assert.equal(ownerCampaigns.length,1);
+    assert.equal(ownerCampaigns[0].id,ownerCampaign.id);
+    assert.equal(ownerCampaigns[0].steps.length,1);
+    assert.equal(ownerCampaigns[0].campaignContacts.length,1);
+    assert.equal(ownerCampaigns[0].campaignContacts[0].contactId,ownerContact.id);
+    assert.equal((await prisma.campaign.findMany({where:{id:foreignCampaign.id,userId:owner.id}})).length,0,"another user's campaign must not be readable");
+    assert.equal((await prisma.campaign.findFirst({where:{id:ownerCampaign.id,userId:other.id}})),null,"foreign account must not read owner campaign");
   } finally {
     for (const userId of createdUsers) {
       await prisma.contact.deleteMany({where:{userId}});
