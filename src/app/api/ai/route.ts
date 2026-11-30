@@ -51,7 +51,7 @@ export async function POST(request:NextRequest){
      if(handler.trigger.some(trigger=>lower.includes(trigger))){
       const responses=handler.responses[language]||handler.responses.es;
       const response=responses[Math.floor(Math.random()*responses.length)]
-       .replace(/\{firstName\}/g,"g",text(input.contactName,120))
+       .replace(/\{firstName\}/g,text(input.contactName,120))
        .replace(/\{product\}/g,text(input.product,160)||"nuestra solución")
        .replace(/\{price\}/g,text(input.price,80))
        .replace(/\{benefit\}/g,text(input.benefit,200)||"mejorar resultados")
