@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 const menuItems = [
+  { name: "Guía de uso", href: "/guide", description: "Buscar, filtrar, guardar y vender" },
   { name: "Agenda", href: "/calendar", description: "Plan del día" },
   { name: "Pipeline", href: "/pipeline", description: "Kanban de ventas" },
   { name: "Campañas", href: "/campaigns", description: "Secuencias automatizadas" },
