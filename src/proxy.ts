@@ -10,7 +10,8 @@ export async function proxy(request:NextRequest){
  }
  // Keep all APIs denied except the explicitly audited CRM read API.
  // Do not forward userId as a trusted request header; route reads signed cookie again.
- const safePrivateApi=path==="/api/contacts"||path==="/api/campaigns"||/^\\/api\\/campaigns\\/[^/]+$/.test(path);
+ const campaignDetailApi=path.startsWith("/api/campaigns/") && path.split("/").length===4;
+ const safePrivateApi=path==="/api/contacts"||path==="/api/campaigns"||campaignDetailApi;
  if(path.startsWith("/api/")&&!safePrivateApi)return NextResponse.json({error:"Endpoint pending tenant isolation"},{status:503});
  return NextResponse.next();
 }
