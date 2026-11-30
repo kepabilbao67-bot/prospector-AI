@@ -11,7 +11,8 @@ interface Campaign {
 const networkLabels:Record<string,string>={linkedin:"LinkedIn",fiverr:"Fiverr",twitter:"Twitter",instagram:"Instagram",email:"Email",whatsapp:"WhatsApp",multi:"Multicanal",other:"Otro"};
 const statusLabels:Record<string,string>={draft:"Borrador",paused:"Pausada",active:"Activa",completed:"Completada"};
 const stepLabels:Record<string,string>={visit_profile:"Visitar perfil",connection_request:"Solicitud de conexión",message:"Mensaje preparado",follow:"Seguimiento",like:"Interacción",wait:"Esperar",condition:"Condición"};
-function safeStats(raw:string){try{const v=JSON.parse(raw||"{}");return {sent:Number(v.sent)||0,replied:Number(v.replied)||0,converted:Number(v.converted)||0};}catch{return {sent:0,replied:0,converted:0};}}\nfunction campaignProduct(raw:string){try{const settings=JSON.parse(raw||"{}");return SALES_TARGETS.find(item=>item.id===settings.salesProduct)?.name||"Sin proyecto asignado";}catch{return "Proyecto sin clasificar";}}
+function safeStats(raw:string){try{const v=JSON.parse(raw||"{}");return {sent:Number(v.sent)||0,replied:Number(v.replied)||0,converted:Number(v.converted)||0};}catch{return {sent:0,replied:0,converted:0};}}
+function campaignProduct(raw:string){try{const settings=JSON.parse(raw||"{}");return SALES_TARGETS.find(item=>item.id===settings.salesProduct)?.name||"Sin proyecto asignado";}catch{return "Proyecto sin clasificar";}}
 export default function CampaignsPage(){
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [loading,setLoading]=useState(true);
