@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SALES_TARGETS } from "@/lib/sales-targets";
 
 type Step = "objective" | "network" | "product" | "tone" | "generating" | "result";
 
@@ -30,7 +31,7 @@ export default function WizardPage() {
   const [data, setData] = useState<WizardData>({
     objective: "", network: "",
     product: { name: "", description: "", price: "", benefits: [] },
-    tone: "professional", effort: "medium",
+    tone: "professional", effort: "medium", salesProduct: "general",
   });
   const [result, setResult] = useState<GeneratedCampaign | null>(null);
   const [benefitInput, setBenefitInput] = useState("");
@@ -73,7 +74,7 @@ export default function WizardPage() {
     const response = await fetch("/api/campaigns", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: result.name, description: `Generada por IA - ${data.objective}`, network: data.network, settings: result.settings, steps: result.steps.map((s) => ({ type: s.type, network: s.network, delayHours: s.delayHours, config: { description: s.description } })) }),
+      body: JSON.stringify({ name: result.name, description: `Generada por IA - ${data.objective}`, network: data.network, settings: { ...result.settings, salesProduct: data.salesProduct, product: data.product }, steps: result.steps.map((s) => ({ type: s.type, network: s.network, delayHours: s.delayHours, config: { description: s.description } })) }),
     });
     if (!response.ok) throw new Error(`No se pudo guardar (${response.status})`);
     setSaveStatus("Campaña guardada: respuesta confirmada por la API.");
@@ -144,6 +145,12 @@ export default function WizardPage() {
         <div className="space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Tu producto o servicio</h2>
+            <p className="text-sm text-gray-500 mt-1">Asocia esta campaña a una herramienta de tu catálogo Kepa 360.</p>
+            <label className="block text-xs font-semibold text-gray-700">Proyecto que quieres vender
+              <select value={data.salesProduct} onChange={e=>setData({...data,salesProduct:e.target.value})} className="mt-2 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm">
+                {SALES_TARGETS.map(item=><option key={item.id} value={item.id}>{item.name} — {item.state}</option>)}
+              </select>
+            </label>
             <p className="text-sm text-gray-500 mt-1">Opcional. Mejora la personalización de los mensajes.</p>
           </div>
           <input placeholder="Nombre del producto/servicio" value={data.product.name} onChange={(e) => setData({ ...data, product: { ...data.product, name: e.target.value } })}
