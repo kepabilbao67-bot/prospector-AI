@@ -49,6 +49,19 @@ test("CRM tags filter by product, municipality, sector and size without crossing
     assert.equal(matching[0].company,"Instalaciones Norte");
     assert.equal(matching[0].userId,owner.id);
 
+    const duplicateWithinProduct = await prisma.contact.findFirst({where:{
+      userId:owner.id,
+      tags:{contains:"product:electric"},
+      email:"ventas@instalaciones-norte.example.test"
+    }});
+    assert.equal(duplicateWithinProduct?.id,ownerContact.id,"same user/product/email must be detected as a duplicate");
+    const sameEmailDifferentProduct = await prisma.contact.findFirst({where:{
+      userId:owner.id,
+      tags:{contains:"product:fincas"},
+      email:"ventas@instalaciones-norte.example.test"
+    }});
+    assert.equal(sameEmailDifferentProduct,null,"same email may be a separate opportunity for another product");
+
     const otherOwnersLeads = await prisma.contact.findMany({where:{
       userId:owner.id,AND:[{tags:{contains:"product:electric"}}]
     }});
