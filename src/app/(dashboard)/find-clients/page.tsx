@@ -21,6 +21,7 @@ export default function FindClientsPage(){
   <header><p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Prospector IA 360 · Ventas</p><h1 className="mt-2 text-3xl font-extrabold text-slate-900">Encontrar clientes para cada proyecto</h1><p className="mt-2 text-sm text-slate-600">Define el producto, tipo de empresa, zona y necesidad que quieres resolver.</p></header>
   <section className="space-y-5 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
    <h2 className="text-lg font-bold">1. Filtros de prospección</h2>
+   <div className="flex justify-end"><button type="button" onClick={()=>{setTarget("general");setSector("pymes y empresas");setCity("Bilbao");setSize("any");setNeed("digitalización automatización CRM");}} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Restablecer búsqueda</button></div>
    <div className="grid gap-4 md:grid-cols-2">
     <label className="text-sm font-semibold">Producto o proyecto<select value={target} onChange={e=>choose(e.target.value)} className="mt-2 w-full rounded-lg border p-3">{SALES_TARGETS.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
     <label className="text-sm font-semibold">Localidad<select value={city} onChange={e=>setCity(e.target.value)} className="mt-2 w-full rounded-lg border p-3">{cities.map(x=><option key={x}>{x}</option>)}</select></label>
